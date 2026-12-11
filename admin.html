@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amministrazione - SERVICE SHOP</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f5f1;
+      margin: 0;
+      padding: 30px 15px;
+    }
+    .box {
+      max-width: 400px;
+      margin: 60px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 14px;
+      box-shadow: 0 3px 12px #0001;
+    }
+    h1 {
+      color: #176b3a;
+      text-align: center;
+    }
+    input, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 13px;
+      margin: 9px 0;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    input { border: 1px solid #ccc; }
+    button {
+      background: #176b3a;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    #messaggio {
+      text-align: center;
+      color: #b00020;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <h1>SERVICE SHOP</h1>
+    <p style="text-align:center">Area riservata amministratore</p>
+
+    <form id="loginForm">
+      <input type="email" id="email" placeholder="La tua email" required>
+      <input type="password" id="password" placeholder="La tua password" required>
+      <button type="submit">ACCEDI</button>
+    </form>
+
+    <p id="messaggio"></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="supabase-client.js"></script>
+
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const messaggio = document.getElementById("messaggio");
+
+      const { data, error } = await db.auth.signInWithPassword({
+        email: email,
+        password: password
+      });
+
+      if (error) {
+        messaggio.textContent = "Accesso non riuscito. Controlla email e password.";
+        return;
+      }
+
+      if (data.user.id !== "9d73475a-1281-476c-ad34-a46ec863fe24") {
+        await db.auth.signOut();
+        messaggio.textContent = "Non sei autorizzato ad accedere.";
+        return;
+      }
+
+      window.location.href = "gestione.html";
+    });
+  </script>
+
+</body>
+</html>

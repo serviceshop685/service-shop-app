@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestione - SERVICE SHOP</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f5f1;
+      margin: 0;
+      padding: 20px;
+    }
+    header {
+      background: #176b3a;
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .contenuto {
+      max-width: 700px;
+      margin: 25px auto;
+    }
+    .scheda {
+      background: white;
+      padding: 20px;
+      margin: 15px 0;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px #0001;
+    }
+    button {
+      background: #176b3a;
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>SERVICE SHOP</h1>
+    <p>Area amministrazione</p>
+  </header>
+
+  <div class="contenuto">
+    <div class="scheda">
+      <h2>Benvenuto nell'area gestione</h2>
+      <p>Da qui potrai gestire i prodotti dei tre negozi.</p>
+    </div>
+
+    <div class="scheda">
+      <h2>Catalogo prodotti</h2>
+      <p>Inserimento e modifica dei prodotti Folletto e Bimby.</p>
+      <button onclick="alert('Sezione prodotti in preparazione')">
+        GESTISCI PRODOTTI
+      </button>
+    </div>
+
+    <div class="scheda">
+      <h2>Giacenze negozi</h2>
+      <p>Controllo disponibilità a Vittoria, Augusta e Caltagirone.</p>
+      <button onclick="alert('Sezione giacenze in preparazione')">
+        GESTISCI GIACENZE
+      </button>
+    </div>
+
+    <button onclick="esci()">ESCI</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="supabase-client.js"></script>
+
+  <script>
+    async function controllaAccesso() {
+      const { data } = await db.auth.getUser();
+
+      if (!data.user || data.user.id !== "9d73475a-1281-476c-ad34-a46ec863fe24") {
+        window.location.href = "admin.html";
+      }
+    }
+
+    async function esci() {
+      await db.auth.signOut();
+      window.location.href = "admin.html";
+    }
+
+    controllaAccesso();
+  </script>
+
+</body>
+</html>
