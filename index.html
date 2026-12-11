@@ -73,5 +73,26 @@ footer{text-align:center;padding:25px;color:#718078;font-size:12px}
 </div>
 </main>
 <footer>SERVICE SHOP FOLLETTO E BIMBY<br>Acquisti • Ricambi • Assistenza</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="supabase-client.js"></script>
+<script>
+console.log("Collegamento Supabase:", typeof db !== "undefined" ? "OK" : "ERRORE");
+</script>
+<script>
+async function verificaSupabase() {
+  const { data, error } = await db
+    .from("prodotti")
+    .select("*");
+
+  if (error) {
+    console.error("Errore Supabase:", error.message);
+  } else {
+    console.log("Supabase collegato! Prodotti trovati:", data);
+  }
+}
+
+verificaSupabase();
+</script>
 </body>
 </html>
