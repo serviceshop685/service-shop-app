@@ -59,8 +59,7 @@ button{background:#176b3a;color:white;border:0;cursor:pointer}
 <textarea id="descrizione" rows="4"></textarea>
 
 <label>Indirizzo foto (URL)</label>
-<input id="foto_url" type="url" placeholder="https://...">
-
+<input id="foto_file" type="file" accept="image/*">
 <label>Prodotto visibile nel catalogo?</label>
 <select id="attivo">
 <option value="true">Sì</option>
@@ -101,7 +100,12 @@ controllaAccesso();
 form.addEventListener("submit", async function(e) {
   e.preventDefault();
   messaggio.textContent = "Salvataggio in corso...";
+const fileFoto = document.getElementById("foto_file").files[0];
 
+if (!fileFoto) {
+  alert("Seleziona una fotografia del prodotto!");
+  return;
+}
   const prodotto = {
     nome: document.getElementById("nome").value.trim(),
     categoria: document.getElementById("categoria").value,
@@ -112,10 +116,27 @@ form.addEventListener("submit", async function(e) {
     prezzo_scontato: document.getElementById("prezzo_scontato").value === "" ? null : Number(document.getElementById("prezzo_scontato").value),
     garanzia: document.getElementById("garanzia").value.trim(),
     descrizione: document.getElementById("descrizione").value.trim(),
-    foto_url: document.getElementById("foto_url").value.trim(),
+ foto_url: "",
     attivo: document.getElementById("attivo").value === "true"
   };
+const nomeFoto = Date.now() + "-" + fileFoto.name.replace(/[^a-zA-Z0-9._-]/g, "_");
 
+const { data: fotoCaricata, error: erroreFoto } = await db
+  .storage
+  .from("foto-prodotti")
+  .upload(nomeFoto, fileFoto);
+
+if (erroreFoto) {
+  alert("Errore caricamento foto: " + erroreFoto.message);
+  return;
+}
+
+const { data: urlFoto } = db
+  .storage
+  .from("foto-prodotti")
+  .getPublicUrl(nomeFoto);
+
+prodotto.foto_url = urlFoto.publicUrl;
 const { data: nuovoId, error } = await db.rpc(
   "inserisci_prodotto_con_giacenze",
   {

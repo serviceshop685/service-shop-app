@@ -87,7 +87,16 @@ async function caricaProdotti() {
 
     const scheda = document.createElement("div");
     scheda.className = "prodotto";
-
+if (prodotto.foto_url) {
+  const immagine = document.createElement("img");
+  immagine.src = prodotto.foto_url;
+  console.log("FOTO PRODOTTO:", prodotto.foto_url);
+  immagine.alt = prodotto.nome;
+  immagine.style.width = "180px";
+  immagine.style.height = "180px";
+  immagine.style.objectFit = "contain";
+  scheda.appendChild(immagine);
+}
     const nome = document.createElement("h2");
     nome.textContent = prodotto.nome;
 
