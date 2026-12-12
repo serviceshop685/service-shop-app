@@ -4,59 +4,148 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Catalogo Folletto - SERVICE SHOP</title>
-  <style>
+  
+<style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       font-family: Arial, sans-serif;
-      background: #f4f8f5;
+      background: #f3f7f4;
       color: #183b2b;
     }
 
     header {
-      background: #176b45;
+      background: linear-gradient(135deg, #176b45, #0f5135);
       color: white;
-      padding: 25px 20px;
+      padding: 38px 20px;
       text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      letter-spacing: 1px;
+    }
+
+    header p {
+      margin: 0;
     }
 
     main {
-      max-width: 1000px;
-      margin: 30px auto;
-      padding: 20px;
+      max-width: 1150px;
+      margin: 32px auto;
+      padding: 0 20px 30px;
     }
 
     .intro {
       background: white;
-      padding: 25px;
-      border-radius: 15px;
-      margin-bottom: 25px;
+      padding: 28px;
+      border-radius: 20px;
+      margin-bottom: 28px;
+      border: 1px solid #e3eee7;
+      box-shadow: 0 5px 20px rgba(18,70,45,0.06);
+    }
+
+    .intro h2 {
+      margin-top: 0;
+      color: #176b45;
     }
 
     .products {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 24px;
     }
 
     .product-card {
       background: white;
       padding: 20px;
-      border-radius: 15px;
-      box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+      border-radius: 20px;
+      border: 1px solid #e3eee7;
+      box-shadow: 0 6px 22px rgba(20,65,43,0.09);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .product-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 28px rgba(20,65,43,0.14);
+    }
+
+    .product-card img {
+      width: 100%;
+      height: 220px;
+      object-fit: contain;
+      background: #f7faf8;
+      border-radius: 14px;
+      padding: 10px;
     }
 
     .product-card h3 {
       color: #176b45;
+      margin: 8px 0;
+    }
+.product-card .prezzo {
+  font-size: 1.6rem;
+  font-weight: bold;
+  color: #176b45;
+  margin: 12px 0;
+}
+   .product-card .disponibilita {
+  background: #f0f7f2;
+  border: 1px solid #dcebe1;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 8px;
+}
+
+    .product-card a {
+      display: block;
+      margin-top: auto;
+      padding: 13px;
+      text-align: center;
+      color: white;
+      background: #176b45;
+      border-radius: 12px;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .product-card a:hover {
+      background: #105438;
     }
 
     .back {
       display: inline-block;
-      margin-top: 25px;
+      margin-top: 28px;
       color: #176b45;
       font-weight: bold;
       text-decoration: none;
     }
-  </style>
+
+    @media (max-width: 600px) {
+      main {
+        padding: 0 14px 25px;
+      }
+
+      .intro {
+        padding: 22px;
+      }
+
+      .products {
+        grid-template-columns: 1fr;
+      }
+    }
+</style>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="supabase-client.js"></script>
 </head>
 <body>
 
@@ -71,32 +160,124 @@
       <p>Scopri i nostri Folletto nuovi e usati, anche rigenerati, oltre a ricambi e accessori originali.</p>
     </div>
 
-   <div class="products">
+  <div class="products" id="catalogo-prodotti">
 
-  <div class="product-card">
-  <div style="background:#e5eee8; padding:45px; text-align:center; border-radius:12px;">
-  <strong>FOTO FOLLETTO VK220</strong>
-</div>
-    <h3>Folletto VK220</h3>
-    <p><strong>Condizione:</strong> Nuovo</p>
-    <p><strong>Garanzia:</strong> 2 anni</p>
-    <p><strong>Prezzo:</strong> Da inserire</p>
-    <p><strong>Disponibilità:</strong></p>
-    <ul>
-      <li>Vittoria: da aggiornare</li>
-      <li>Augusta: da aggiornare</li>
-      <li>Caltagirone: da aggiornare</li>
-    </ul>
-    <a href="https://wa.me/393273065972?text=Vorrei%20informazioni%20sul%20Folletto%20VK220" target="_blank">
-      Richiedi informazioni su WhatsApp
-    </a>
-  </div>
-
-</div>
+ 
     </div>
 
     <a class="back" href="index.html">← Torna alla pagina principale</a>
   </main>
+<script>
+async function caricaProdottiFolletto() {
+  const catalogo = document.getElementById("catalogo-prodotti");
 
+  catalogo.innerHTML = "<p>Caricamento prodotti...</p>";
+
+  const { data: prodotti, error } = await db
+    .from("prodotti")
+    .select("*")
+    .eq("categoria", "Folletto")
+    .eq("attivo", true)
+    .order("id", { ascending: false });
+
+  if (error) {
+    catalogo.innerHTML = "<p>Errore nel caricamento dei prodotti.</p>";
+    console.error(error);
+    return;
+  }
+
+  if (!prodotti || prodotti.length === 0) {
+    catalogo.innerHTML = "<p>Al momento non ci sono prodotti disponibili.</p>";
+    return;
+  }
+catalogo.innerHTML = "";
+  for (const prodotto of prodotti) {
+    const { data: scorte, error: erroreScorte } = await db
+      .from("giacenze")
+      .select("negozio, quantita")
+      .eq("prodotto_id", prodotto.id);
+
+    if (erroreScorte) {
+      console.error(erroreScorte);
+    }
+
+    const disponibilita = {
+      Vittoria: 0,
+      Augusta: 0,
+      Caltagirone: 0
+    };
+
+    if (scorte) {
+      scorte.forEach(scorta => {
+        disponibilita[scorta.negozio] = scorta.quantita;
+      });
+    }
+
+    const scheda = document.createElement("div");
+    scheda.className = "product-card";
+
+    if (prodotto.foto_url) {
+      const immagine = document.createElement("img");
+      immagine.src = prodotto.foto_url;
+      immagine.alt = prodotto.nome;
+      immagine.style.width = "100%";
+      immagine.style.height = "200px";
+      immagine.style.objectFit = "contain";
+      scheda.appendChild(immagine);
+    }
+
+    const nome = document.createElement("h3");
+    nome.textContent = prodotto.nome;
+    scheda.appendChild(nome);
+
+    const condizione = document.createElement("p");
+    condizione.textContent = "Condizione: " + prodotto.condizione +
+      (prodotto.rigenerato ? " - Rigenerato" : "");
+    scheda.appendChild(condizione);
+
+    const garanzia = document.createElement("p");
+    garanzia.textContent = "Garanzia: " + (prodotto.garanzia || "Da definire");
+    scheda.appendChild(garanzia);
+
+    const descrizione = document.createElement("p");
+    descrizione.textContent = prodotto.descrizione || "";
+    scheda.appendChild(descrizione);
+
+    const prezzo = document.createElement("h3");
+prezzo.className = "prezzo";
+    const valore = prodotto.prezzo_scontato !== null
+      ? prodotto.prezzo_scontato
+      : prodotto.prezzo;
+    prezzo.textContent = "€ " + Number(valore).toFixed(2);
+    scheda.appendChild(prezzo);
+const riquadroDisponibilita = document.createElement("div");
+riquadroDisponibilita.className = "disponibilita";
+    const titoloDisponibilita = document.createElement("p");
+    titoloDisponibilita.textContent = "Disponibilità:";
+    riquadroDisponibilita.appendChild(titoloDisponibilita);
+
+    for (const negozio of ["Vittoria", "Augusta", "Caltagirone"]) {
+      const riga = document.createElement("p");
+    if (disponibilita[negozio] > 0) {
+  riga.textContent = negozio + ": Disponibile (" + disponibilita[negozio] + ")";
+} else {
+  riga.textContent = negozio + ": Esaurito";
+}
+     riquadroDisponibilita.appendChild(riga);
+    }
+scheda.appendChild(riquadroDisponibilita);
+    const whatsapp = document.createElement("a");
+    whatsapp.href = "https://wa.me/393273065972?text=" +
+      encodeURIComponent("Vorrei informazioni su " + prodotto.nome);
+    whatsapp.target = "_blank";
+    whatsapp.textContent = "Richiedi informazioni su WhatsApp";
+    scheda.appendChild(whatsapp);
+
+    catalogo.appendChild(scheda);
+  }
+}
+
+caricaProdottiFolletto();
+</script>
 </body>
 </html>
