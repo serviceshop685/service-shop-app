@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestione prodotti - SERVICE SHOP</title>
+<style>
+body{font-family:Arial;background:#f0f5f1;margin:0;padding:20px}
+header{background:#176b3a;color:white;padding:18px;border-radius:12px;text-align:center}
+main{max-width:650px;margin:20px auto}
+.scheda{background:white;padding:20px;border-radius:12px}
+input,select,textarea,button{box-sizing:border-box;width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{background:#176b3a;color:white;border:0;cursor:pointer}
+#messaggio{font-weight:bold}
+</style>
+</head>
+<body>
+<header><h1>SERVICE SHOP</h1><p>Gestione prodotti</p></header>
+<main>
+<div class="scheda">
+<h2>Inserisci un prodotto</h2>
+<form id="formProdotto">
+<label>Nome prodotto</label>
+<input id="nome" required>
+
+<label>Categoria</label>
+<select id="categoria" required>
+<option value="">Seleziona</option>
+<option value="Folletto">Folletto</option>
+<option value="Bimby">Bimby</option>
+</select>
+
+<label>Modello</label>
+<input id="modello" placeholder="Es. VK220, TM6">
+
+<label>Condizione</label>
+<select id="condizione" required>
+<option value="Nuovo">Nuovo</option>
+<option value="Usato">Usato</option>
+</select>
+
+<label>Rigenerato?</label>
+<select id="rigenerato">
+<option value="false">No</option>
+<option value="true">Sì</option>
+</select>
+
+<label>Prezzo</label>
+<input id="prezzo" type="number" step="0.01" min="0" required>
+
+<label>Prezzo scontato (facoltativo)</label>
+<input id="prezzo_scontato" type="number" step="0.01" min="0">
+
+<label>Garanzia</label>
+<input id="garanzia" placeholder="Es. 24 mesi">
+
+<label>Descrizione</label>
+<textarea id="descrizione" rows="4"></textarea>
+
+<label>Indirizzo foto (URL)</label>
+<input id="foto_url" type="url" placeholder="https://...">
+
+<label>Prodotto visibile nel catalogo?</label>
+<select id="attivo">
+<option value="true">Sì</option>
+<option value="false">No</option>
+</select>
+<h3>Giacenze per negozio</h3>
+
+<label>Quantità Vittoria</label>
+<input id="vittoria" type="number" min="0" value="0">
+
+<label>Quantità Augusta</label>
+<input id="augusta" type="number" min="0" value="0">
+
+<label>Quantità Caltagirone</label>
+<input id="caltagirone" type="number" min="0" value="0">
+<button type="submit">SALVA PRODOTTO</button>
+</form>
+<p id="messaggio"></p>
+<p><a href="gestione.html">Torna all'amministrazione</a></p>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="supabase-client.js"></script>
+<script>
+const form = document.getElementById("formProdotto");
+const messaggio = document.getElementById("messaggio");
+
+async function controllaAccesso() {
+  const { data, error } = await db.auth.getUser();
+  if (error || !data.user || data.user.id !== "9d73475a-1281-476c-ad34-a46ec863fe24") {
+    window.location.href = "admin.html";
+  }
+}
+controllaAccesso();
+
+form.addEventListener("submit", async function(e) {
+  e.preventDefault();
+  messaggio.textContent = "Salvataggio in corso...";
+
+  const prodotto = {
+    nome: document.getElementById("nome").value.trim(),
+    categoria: document.getElementById("categoria").value,
+    modello: document.getElementById("modello").value.trim(),
+    condizione: document.getElementById("condizione").value,
+    rigenerato: document.getElementById("rigenerato").value === "true",
+    prezzo: Number(document.getElementById("prezzo").value),
+    prezzo_scontato: document.getElementById("prezzo_scontato").value === "" ? null : Number(document.getElementById("prezzo_scontato").value),
+    garanzia: document.getElementById("garanzia").value.trim(),
+    descrizione: document.getElementById("descrizione").value.trim(),
+    foto_url: document.getElementById("foto_url").value.trim(),
+    attivo: document.getElementById("attivo").value === "true"
+  };
+
+const { data: nuovoId, error } = await db.rpc(
+  "inserisci_prodotto_con_giacenze",
+  {
+    prodotto: prodotto,
+    quantita_vittoria: Number(document.getElementById("vittoria").value),
+    quantita_augusta: Number(document.getElementById("augusta").value),
+    quantita_caltagirone: Number(document.getElementById("caltagirone").value)
+  }
+);
+
+if (error) {
+  messaggio.textContent = "Errore: " + error.message;
+  return;
+}
+console.log("ID prodotto salvato:", nuovoId);
+console.log("Risultato giacenze:", await db.from("giacenze").select("*").eq("prodotto_id", nuovoId));
+messaggio.textContent = "Prodotto e giacenze salvati correttamente!";
+form.reset();
+});
+</script>
+</body>
+</html>

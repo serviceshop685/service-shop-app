@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestione prodotti - SERVICE SHOP</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f7f2;
+  margin: 0;
+  padding: 20px;
+}
+h1 {
+  color: #176b3a;
+  text-align: center;
+}
+.prodotto {
+  background: white;
+  padding: 15px;
+  margin: 15px auto;
+  border-radius: 12px;
+  max-width: 650px;
+  box-shadow: 0 2px 8px #0001;
+}
+button {
+  background: #176b3a;
+  color: white;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<h1>GESTIONE PRODOTTI</h1>
+
+<div style="text-align:center;">
+  <button onclick="window.location.href='gestione.html'">
+    TORNA ALL'AREA AMMINISTRATORE
+  </button>
+</div>
+
+<div id="elenco">
+  Caricamento prodotti...
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="supabase-client.js"></script>
+
+<script>
+async function caricaProdotti() {
+
+  const { data: sessione } = await db.auth.getUser();
+
+  if (!sessione.user || sessione.user.id !== "9d73475a-1281-476c-ad34-a46ec863fe24") {
+    window.location.href = "admin.html";
+    return;
+  }
+
+  const { data, error } = await db
+    .from("prodotti")
+    .select("*")
+    .order("id", { ascending: false });
+
+  const elenco = document.getElementById("elenco");
+
+  if (error) {
+    elenco.textContent = "Errore: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    elenco.textContent = "Nessun prodotto presente.";
+    return;
+  }
+
+  elenco.innerHTML = "";
+
+  data.forEach(prodotto => {
+
+    const scheda = document.createElement("div");
+    scheda.className = "prodotto";
+
+    const nome = document.createElement("h2");
+    nome.textContent = prodotto.nome;
+
+    const dettagli = document.createElement("p");
+    dettagli.textContent =
+      "Categoria: " + prodotto.categoria +
+      " | Modello: " + prodotto.modello +
+      " | Condizione: " + prodotto.condizione;
+
+    const prezzo = document.createElement("p");
+    prezzo.textContent = "Prezzo: € " + prodotto.prezzo;
+
+    const stato = document.createElement("p");
+    stato.textContent = prodotto.attivo ? "ATTIVO" : "NON ATTIVO";
+
+    const pulsanteModifica = document.createElement("button");
+pulsanteModifica.textContent = "MODIFICA";
+
+pulsanteModifica.onclick = function() {
+  window.location.href = "modifica-prodotto.html?id=" + prodotto.id;
+};
+
+const pulsanteElimina = document.createElement("button");
+pulsanteElimina.textContent = "ELIMINA";
+pulsanteElimina.style.background = "#c62828";
+
+pulsanteElimina.onclick = async function() {
+
+  const conferma = confirm(
+    "Vuoi davvero eliminare il prodotto " + prodotto.nome + "?"
+  );
+
+  if (!conferma) return;
+
+  const eliminaGiacenze = await db
+    .from("giacenze")
+    .delete()
+    .eq("prodotto_id", prodotto.id);
+
+  if (eliminaGiacenze.error) {
+    alert("Errore giacenze: " + eliminaGiacenze.error.message);
+    return;
+  }
+
+  const eliminaProdotto = await db
+    .from("prodotti")
+    .delete()
+    .eq("id", prodotto.id);
+
+  if (eliminaProdotto.error) {
+    alert("Errore prodotto: " + eliminaProdotto.error.message);
+    return;
+  }
+
+  alert("Prodotto eliminato correttamente!");
+  caricaProdotti();
+};
+
+scheda.append(
+  nome,
+  dettagli,
+  prezzo,
+  stato,
+  pulsanteModifica,
+  pulsanteElimina
+);
+    elenco.appendChild(scheda);
+  });
+}
+
+caricaProdotti();
+</script>
+
+</body>
+</html>

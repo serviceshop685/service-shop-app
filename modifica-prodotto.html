@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modifica prodotto - SERVICE SHOP</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f7f2;
+  margin: 0;
+  padding: 20px;
+}
+h1 {
+  color: #176b3a;
+  text-align: center;
+}
+form {
+  background: white;
+  max-width: 600px;
+  margin: 20px auto;
+  padding: 20px;
+  border-radius: 12px;
+}
+label {
+  display: block;
+  margin-top: 14px;
+  font-weight: bold;
+}
+input, select, textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px;
+  margin-top: 6px;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+}
+button {
+  background: #176b3a;
+  color: white;
+  border: none;
+  padding: 13px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 18px;
+}
+.indietro {
+  display: block;
+  margin: 15px auto;
+}
+#messaggio {
+  text-align: center;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>MODIFICA PRODOTTO</h1>
+
+<button class="indietro" onclick="window.location.href='elenco-prodotti.html'">
+  TORNA ALL'ELENCO
+</button>
+
+<form id="formModifica">
+
+  <label>Nome prodotto</label>
+  <input id="nome" required>
+
+  <label>Categoria</label>
+  <select id="categoria" required>
+    <option value="Folletto">Folletto</option>
+    <option value="Bimby">Bimby</option>
+  </select>
+
+  <label>Modello</label>
+  <input id="modello">
+
+  <label>Condizione</label>
+  <select id="condizione">
+    <option value="Nuovo">Nuovo</option>
+    <option value="Usato">Usato</option>
+  </select>
+
+  <label>Rigenerato</label>
+  <select id="rigenerato">
+    <option value="false">No</option>
+    <option value="true">Sì</option>
+  </select>
+
+  <label>Prezzo (€)</label>
+  <input type="number" id="prezzo" min="0" step="0.01" required>
+
+  <label>Prezzo scontato (€)</label>
+  <input type="number" id="prezzo_scontato" min="0" step="0.01">
+
+  <label>Garanzia</label>
+  <input id="garanzia">
+
+  <label>Descrizione</label>
+  <textarea id="descrizione" rows="4"></textarea>
+
+  <label>Indirizzo foto</label>
+  <input id="foto_url">
+
+  <label>Prodotto attivo?</label>
+  <select id="attivo">
+    <option value="true">Sì</option>
+    <option value="false">No</option>
+  </select>
+
+  <h3>GIACENZE NEI NEGOZI</h3>
+
+  <label>Vittoria</label>
+  <input type="number" id="vittoria" min="0" step="1" required>
+
+  <label>Augusta</label>
+  <input type="number" id="augusta" min="0" step="1" required>
+
+  <label>Caltagirone</label>
+  <input type="number" id="caltagirone" min="0" step="1" required>
+
+  <button type="submit">SALVA MODIFICHE</button>
+
+  <p id="messaggio"></p>
+
+</form>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="supabase-client.js"></script>
+
+<script>
+const ID_ADMIN = "9d73475a-1281-476c-ad34-a46ec863fe24";
+const idProdotto = new URLSearchParams(window.location.search).get("id");
+
+const form = document.getElementById("formModifica");
+const messaggio = document.getElementById("messaggio");
+
+async function avviaPagina() {
+
+  const { data: sessione, error: erroreAccesso } = await db.auth.getUser();
+
+  if (erroreAccesso || !sessione.user || sessione.user.id !== ID_ADMIN) {
+    window.location.href = "admin.html";
+    return;
+  }
+
+  if (!idProdotto) {
+    messaggio.textContent = "ID prodotto mancante.";
+    form.style.display = "none";
+    return;
+  }
+
+  const { data: prodotto, error } = await db
+    .from("prodotti")
+    .select("*")
+    .eq("id", idProdotto)
+    .single();
+
+  if (error) {
+    messaggio.textContent = "Errore caricamento prodotto: " + error.message;
+    form.style.display = "none";
+    return;
+  }
+
+  document.getElementById("nome").value = prodotto.nome || "";
+  document.getElementById("categoria").value = prodotto.categoria || "Folletto";
+  document.getElementById("modello").value = prodotto.modello || "";
+  document.getElementById("condizione").value = prodotto.condizione || "Nuovo";
+  document.getElementById("rigenerato").value = String(prodotto.rigenerato);
+  document.getElementById("prezzo").value = prodotto.prezzo ?? "";
+  document.getElementById("prezzo_scontato").value = prodotto.prezzo_scontato ?? "";
+  document.getElementById("garanzia").value = prodotto.garanzia || "";
+  document.getElementById("descrizione").value = prodotto.descrizione || "";
+  document.getElementById("foto_url").value = prodotto.foto_url || "";
+  document.getElementById("attivo").value = String(prodotto.attivo);
+
+  const { data: giacenze, error: erroreGiacenze } = await db
+    .from("giacenze")
+    .select("*")
+    .eq("prodotto_id", idProdotto);
+
+  if (erroreGiacenze) {
+    messaggio.textContent = "Errore caricamento giacenze: " + erroreGiacenze.message;
+    return;
+  }
+
+  document.getElementById("vittoria").value =
+    giacenze.find(g => g.negozio === "Vittoria")?.quantita ?? 0;
+
+  document.getElementById("augusta").value =
+    giacenze.find(g => g.negozio === "Augusta")?.quantita ?? 0;
+
+  document.getElementById("caltagirone").value =
+    giacenze.find(g => g.negozio === "Caltagirone")?.quantita ?? 0;
+
+  messaggio.textContent = "";
+}
+
+form.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  messaggio.textContent = "Salvataggio in corso...";
+
+  const aggiornamento = {
+    nome: document.getElementById("nome").value.trim(),
+    categoria: document.getElementById("categoria").value,
+    modello: document.getElementById("modello").value.trim(),
+    condizione: document.getElementById("condizione").value,
+    rigenerato: document.getElementById("rigenerato").value === "true",
+    prezzo: Number(document.getElementById("prezzo").value),
+    prezzo_scontato: document.getElementById("prezzo_scontato").value === ""
+      ? null
+      : Number(document.getElementById("prezzo_scontato").value),
+    garanzia: document.getElementById("garanzia").value.trim(),
+    descrizione: document.getElementById("descrizione").value.trim(),
+    foto_url: document.getElementById("foto_url").value.trim(),
+    attivo: document.getElementById("attivo").value === "true"
+  };
+
+  const { error: erroreProdotto } = await db
+    .from("prodotti")
+    .update(aggiornamento)
+    .eq("id", idProdotto);
+
+  if (erroreProdotto) {
+    messaggio.textContent = "Errore prodotto: " + erroreProdotto.message;
+    return;
+  }
+
+  const nuoveGiacenze = [
+    {
+      prodotto_id: Number(idProdotto),
+      negozio: "Vittoria",
+      quantita: Number(document.getElementById("vittoria").value)
+    },
+    {
+      prodotto_id: Number(idProdotto),
+      negozio: "Augusta",
+      quantita: Number(document.getElementById("augusta").value)
+    },
+    {
+      prodotto_id: Number(idProdotto),
+      negozio: "Caltagirone",
+      quantita: Number(document.getElementById("caltagirone").value)
+    }
+  ];
+
+  const { error: erroreScorte } = await db
+    .from("giacenze")
+    .upsert(nuoveGiacenze, { onConflict: "prodotto_id,negozio" });
+
+  if (erroreScorte) {
+    messaggio.textContent = "Prodotto aggiornato, ma errore giacenze: " + erroreScorte.message;
+    return;
+  }
+
+  messaggio.textContent = "Prodotto e giacenze aggiornati correttamente!";
+});
+
+avviaPagina();
+</script>
+
+</body>
+</html>
