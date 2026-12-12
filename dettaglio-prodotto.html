@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dettaglio prodotto - SERVICE SHOP</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="supabase-client.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f7f4;
+      color: #183b2b;
+    }
+
+    header {
+      background: linear-gradient(135deg, #176b45, #0f5135);
+      color: white;
+      text-align: center;
+      padding: 28px 15px;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    #dettaglio {
+      background: white;
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 6px 22px rgba(20,65,43,0.09);
+    }
+
+    .foto-prodotto {
+      width: 100%;
+      max-height: 400px;
+      object-fit: contain;
+      background: #f7faf8;
+      border-radius: 15px;
+    }
+
+    .prezzo {
+      color: #176b45;
+      font-size: 30px;
+      font-weight: bold;
+    }
+.riquadro-disponibilita {
+  background: #f0f7f2;
+  border: 1px solid #dcebe1;
+  border-radius: 12px;
+  padding: 15px;
+  margin-top: 15px;
+}
+
+.riquadro-disponibilita h3 {
+  color: #176b45;
+  margin-top: 0;
+}
+
+.riquadro-disponibilita p {
+  margin: 8px 0;
+}
+    .whatsapp {
+      display: block;
+      background: #176b45;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+
+    .indietro {
+      display: inline-block;
+      margin-top: 20px;
+      color: #176b45;
+      font-weight: bold;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>SERVICE SHOP</h1>
+    <p>Dettaglio prodotto</p>
+  </header>
+
+  <main>
+    <div id="dettaglio">
+      <p>Caricamento prodotto...</p>
+    </div>
+
+    <a class="indietro" href="index.html">← Torna alla pagina principale</a>
+  </main>
+
+<script>
+async function caricaDettaglioProdotto() {
+  const contenitore = document.getElementById("dettaglio");
+
+  const parametri = new URLSearchParams(window.location.search);
+  const idProdotto = parametri.get("id");
+
+  if (!idProdotto) {
+    contenitore.textContent = "Prodotto non trovato.";
+    return;
+  }
+
+  const { data: prodotto, error } = await db
+    .from("prodotti")
+    .select("*")
+    .eq("id", idProdotto)
+    .eq("attivo", true)
+    .maybeSingle();
+
+  if (error || !prodotto) {
+    contenitore.textContent = "Prodotto non disponibile.";
+    console.error(error);
+    return;
+  }
+
+  contenitore.innerHTML = "";
+
+  if (prodotto.foto_url) {
+    const immagine = document.createElement("img");
+    immagine.src = prodotto.foto_url;
+    immagine.alt = prodotto.nome;
+    immagine.className = "foto-prodotto";
+    contenitore.appendChild(immagine);
+  }
+
+  const titolo = document.createElement("h2");
+  titolo.textContent = prodotto.nome;
+  contenitore.appendChild(titolo);
+
+  const modello = document.createElement("p");
+  modello.textContent = "Modello: " + (prodotto.modello || "Non specificato");
+  contenitore.appendChild(modello);
+
+  const condizione = document.createElement("p");
+  condizione.textContent = "Condizione: " + prodotto.condizione +
+    (prodotto.rigenerato ? " - Rigenerato" : "");
+  contenitore.appendChild(condizione);
+
+  const garanzia = document.createElement("p");
+  garanzia.textContent = "Garanzia: " + (prodotto.garanzia || "Da definire");
+  contenitore.appendChild(garanzia);
+
+  const descrizione = document.createElement("p");
+  descrizione.textContent = prodotto.descrizione || "";
+  contenitore.appendChild(descrizione);
+
+  const prezzo = document.createElement("p");
+  const valore = prodotto.prezzo_scontato !== null
+    ? prodotto.prezzo_scontato
+    : prodotto.prezzo;
+  prezzo.textContent = "€ " + Number(valore).toFixed(2);
+  prezzo.className = "prezzo";
+  contenitore.appendChild(prezzo);
+const riquadroDisponibilita = document.createElement("div");
+riquadroDisponibilita.className = "riquadro-disponibilita";
+  const titoloDisponibilita = document.createElement("h3");
+  titoloDisponibilita.textContent = "Disponibilità nei nostri negozi";
+  riquadroDisponibilita.appendChild(titoloDisponibilita);
+
+  const { data: scorte, error: erroreScorte } = await db
+    .from("giacenze")
+    .select("negozio, quantita")
+    .eq("prodotto_id", prodotto.id);
+
+  if (erroreScorte) {
+    console.error(erroreScorte);
+  }
+
+  const disponibilita = {
+    Vittoria: 0,
+    Augusta: 0,
+    Caltagirone: 0
+  };
+
+  if (scorte) {
+    scorte.forEach(scorta => {
+      disponibilita[scorta.negozio] = scorta.quantita;
+    });
+  }
+
+  for (const negozio of ["Vittoria", "Augusta", "Caltagirone"]) {
+    const riga = document.createElement("p");
+    riga.textContent = disponibilita[negozio] > 0
+      ? negozio + ": Disponibile (" + disponibilita[negozio] + ")"
+      : negozio + ": Esaurito";
+    riquadroDisponibilita.appendChild(riga);
+  }
+contenitore.appendChild(riquadroDisponibilita);
+  const whatsapp = document.createElement("a");
+  whatsapp.href = "https://wa.me/393273065972?text=" +
+    encodeURIComponent("Vorrei informazioni su " + prodotto.nome);
+  whatsapp.target = "_blank";
+  whatsapp.rel = "noopener";
+  whatsapp.textContent = "Richiedi informazioni su WhatsApp";
+  whatsapp.className = "whatsapp";
+  contenitore.appendChild(whatsapp);
+}
+
+caricaDettaglioProdotto();
+</script>
+</body>
+</html>
+
+</body>
+</html>

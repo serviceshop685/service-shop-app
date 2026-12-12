@@ -269,6 +269,19 @@ riquadroDisponibilita.className = "disponibilita";
      riquadroDisponibilita.appendChild(riga);
     }
 scheda.appendChild(riquadroDisponibilita);
+const dettaglio = document.createElement("a");
+dettaglio.href = "dettaglio-prodotto.html?id=" + prodotto.id;
+dettaglio.textContent = "Scopri il prodotto";
+dettaglio.style.display = "block";
+dettaglio.style.marginBottom = "10px";
+dettaglio.style.padding = "12px";
+dettaglio.style.textAlign = "center";
+dettaglio.style.background = "#e7f2eb";
+dettaglio.style.color = "#176b45";
+dettaglio.style.borderRadius = "12px";
+dettaglio.style.fontWeight = "bold";
+dettaglio.style.textDecoration = "none";
+scheda.appendChild(dettaglio);
     const whatsapp = document.createElement("a");
     whatsapp.href = "https://wa.me/393273065972?text=" +
       encodeURIComponent("Vorrei informazioni su " + prodotto.nome);
