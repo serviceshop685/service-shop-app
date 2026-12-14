@@ -213,6 +213,20 @@ contenitore.appendChild(riquadroDisponibilita);
   whatsapp.rel = "noopener";
   whatsapp.textContent = "Richiedi informazioni su WhatsApp";
   whatsapp.className = "whatsapp";
+  const ordina = document.createElement("a");
+ordina.href = "ordine.html?id=" + prodotto.id;
+ordina.textContent = "ORDINA QUESTO PRODOTTO";
+ordina.style.display = "block";
+ordina.style.marginTop = "15px";
+ordina.style.padding = "15px";
+ordina.style.textAlign = "center";
+ordina.style.background = "#e7f2eb";
+ordina.style.color = "#176b45";
+ordina.style.borderRadius = "12px";
+ordina.style.fontWeight = "bold";
+ordina.style.textDecoration = "none";
+
+contenitore.appendChild(ordina);
   contenitore.appendChild(whatsapp);
 }
 

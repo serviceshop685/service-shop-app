@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestione Giacenze - SERVICE SHOP</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f5f1;
+      margin: 0;
+      padding: 20px;
+    }
+
+    header {
+      background: #176b3a;
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .contenuto {
+      max-width: 1000px;
+      margin: 25px auto;
+    }
+
+    .prodotto {
+      background: white;
+      padding: 20px;
+      margin: 15px 0;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px #0001;
+    }
+
+    button {
+      background: #176b3a;
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 5px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>SERVICE SHOP</h1>
+    <p>Gestione giacenze negozi</p>
+  </header>
+
+  <div class="contenuto">
+
+    <button onclick="window.location.href='gestione.html'">
+      TORNA ALL'AREA GESTIONE
+    </button>
+<div class="prodotto" id="riepilogoGiacenze">
+  <h2>Riepilogo magazzino</h2>
+  <p>Calcolo delle disponibilità...</p>
+</div>
+    <h2>Disponibilità prodotti</h2>
+
+    <div id="elencoGiacenze">
+      Caricamento prodotti...
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="supabase-client.js"></script>
+<script>
+async function controllaAccesso() {
+  const { data } = await db.auth.getUser();
+
+  if (!data.user || data.user.id !== "9d73475a-1281-476c-ad34-a46ec863fe24") {
+    window.location.href = "admin.html";
+  }
+}
+
+controllaAccesso();
+</script>
+
+<script>
+async function caricaGiacenze() {
+  const elenco = document.getElementById("elencoGiacenze");
+
+  elenco.textContent = "Caricamento prodotti...";
+
+  const { data: prodotti, error: erroreProdotti } = await db
+    .from("prodotti")
+    .select("id, nome, modello, categoria, attivo")
+    .order("nome");
+
+  if (erroreProdotti) {
+    elenco.textContent = "Errore nel caricamento dei prodotti.";
+    console.error(erroreProdotti);
+    return;
+  }
+
+  const { data: giacenze, error: erroreGiacenze } = await db
+    .from("giacenze")
+    .select("prodotto_id, negozio, quantita");
+
+  if (erroreGiacenze) {
+    elenco.textContent = "Errore nel caricamento delle giacenze.";
+    console.error(erroreGiacenze);
+    return;
+  }
+
+  const totaleVittoria = giacenze
+    .filter(g => g.negozio === "Vittoria")
+    .reduce((totale, g) => totale + Number(g.quantita), 0);
+
+  const totaleAugusta = giacenze
+    .filter(g => g.negozio === "Augusta")
+    .reduce((totale, g) => totale + Number(g.quantita), 0);
+
+  const totaleCaltagirone = giacenze
+    .filter(g => g.negozio === "Caltagirone")
+    .reduce((totale, g) => totale + Number(g.quantita), 0);
+
+  document.getElementById("riepilogoGiacenze").innerHTML = `
+    <h2>Riepilogo magazzino</h2>
+    <p>Prodotti inseriti: ${prodotti.length}</p>
+    <p>Vittoria: ${totaleVittoria} pezzi</p>
+    <p>Augusta: ${totaleAugusta} pezzi</p>
+    <p>Caltagirone: ${totaleCaltagirone} pezzi</p>
+    <h3>Totale generale: ${totaleVittoria + totaleAugusta + totaleCaltagirone} pezzi</h3>
+  `;
+
+  elenco.innerHTML = "";
+
+  for (const prodotto of prodotti) {
+    const scheda = document.createElement("div");
+    scheda.className = "prodotto";
+
+    const titolo = document.createElement("h3");
+    titolo.textContent = prodotto.nome;
+
+    const modello = document.createElement("p");
+    modello.textContent = "Modello: " + (prodotto.modello || "-");
+
+    const stato = document.createElement("p");
+    stato.textContent = prodotto.attivo ? "Prodotto attivo" : "Prodotto non attivo";
+
+    scheda.appendChild(titolo);
+    scheda.appendChild(modello);
+    scheda.appendChild(stato);
+
+   
+    const negozi = ["Vittoria", "Augusta", "Caltagirone"];
+    const campi = {};
+
+    for (const negozio of negozi) {
+      const riga = document.createElement("p");
+      const scorta = giacenze.find(g =>
+        g.prodotto_id === prodotto.id && g.negozio === negozio
+      );
+
+      const etichetta = document.createElement("label");
+      etichetta.textContent = negozio + ": ";
+if (!scorta || Number(scorta.quantita) === 0) {
+  riga.style.color = "#c62828";
+  riga.style.fontWeight = "bold";
+}
+      const campo = document.createElement("input");
+      campo.type = "number";
+      campo.min = "0";
+      campo.step = "1";
+      campo.value = scorta ? scorta.quantita : 0;
+      campo.style.width = "80px";
+
+      campi[negozio] = campo;
+
+      etichetta.appendChild(campo);
+      riga.appendChild(etichetta);
+      scheda.appendChild(riga);
+    }
+
+    const salva = document.createElement("button");
+    salva.textContent = "SALVA GIACENZE";
+
+    salva.onclick = async function() {
+      const nuoveGiacenze = [];
+
+      for (const negozio of negozi) {
+        const quantita = Number(campi[negozio].value);
+
+        if (!Number.isInteger(quantita) || quantita < 0) {
+          alert("Inserisci quantità intere non negative.");
+          return;
+        }
+
+        nuoveGiacenze.push({
+          prodotto_id: prodotto.id,
+          negozio: negozio,
+          quantita: quantita
+        });
+      }
+
+      salva.disabled = true;
+      salva.textContent = "SALVATAGGIO...";
+
+      const { error } = await db
+        .from("giacenze")
+        .upsert(nuoveGiacenze, {
+          onConflict: "prodotto_id,negozio"
+        });
+
+      salva.disabled = false;
+      salva.textContent = "SALVA GIACENZE";
+
+      if (error) {
+        alert("Errore nel salvataggio: " + error.message);
+        return;
+      }
+
+      alert("Giacenze aggiornate correttamente!");
+    };
+
+    scheda.appendChild(salva);
+    elenco.appendChild(scheda);
+
+  }
+
+  if (prodotti.length === 0) {
+    elenco.textContent = "Non ci sono prodotti inseriti.";
+  }
+}
+
+caricaGiacenze();
+</script>
+</body>
+</html>
+
+</body>
+</html>
