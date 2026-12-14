@@ -278,23 +278,31 @@ pagamento.addEventListener("change", async function() {
   }
 });
 
+
+
 stato.addEventListener("change", async function() {
+  stato.disabled = true;
+
+  const nuovoStato = stato.value;
+
   const { error } = await db.rpc(
     "aggiorna_stato_ordine_con_giacenze",
     {
       p_ordine_id: ordine.id,
-      p_nuovo_stato: stato.value
+      p_nuovo_stato: nuovoStato
     }
   );
 
   if (error) {
     alert("Errore: " + error.message);
-    caricaOrdini();
   } else {
     alert("Stato ordine e giacenze aggiornati correttamente!");
-    caricaOrdini();
   }
+
+  await caricaOrdini();
 });
+
+
 
     elenco.appendChild(scheda);
   }
