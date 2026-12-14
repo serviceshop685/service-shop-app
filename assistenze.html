@@ -143,6 +143,17 @@ async function caricaRichieste() {
         <strong>Data:</strong> ${sicuro(dataRichiesta)}<br>
         <strong>Cliente:</strong> ${sicuro(richiesta.nome)}<br>
         <strong>Telefono:</strong> ${sicuro(richiesta.telefono)}<br>
+
+
+<a
+  href="https://wa.me/${String(richiesta.telefono).replace(/\D/g, '')}?text=${encodeURIComponent('Buongiorno ' + richiesta.nome + ', siamo SERVICE SHOP. Abbiamo ricevuto la sua richiesta di assistenza per ' + richiesta.tipo + ' ' + richiesta.modello + '. La contattiamo per darle aggiornamenti. A presto!')}"
+  target="_blank"
+  rel="noopener noreferrer"
+  style="display:inline-block;background:#25D366;color:white;padding:10px 14px;border-radius:8px;text-decoration:none;margin:10px 0;"
+>
+  CONTATTA SU WHATSAPP
+</a><br>
+
         <strong>Email:</strong> ${sicuro(richiesta.email || "Non indicata")}<br>
         <strong>Città:</strong> ${sicuro(richiesta.citta)}<br>
         <strong>Prodotto:</strong> ${sicuro(richiesta.tipo)}<br>
