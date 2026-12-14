@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#153e32">
+<title>Richiedi assistenza - SERVICE SHOP</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f4f7f4;
+  color:#20352d;
+}
+
+header{
+  background:#153e32;
+  color:white;
+  text-align:center;
+  padding:22px;
+}
+
+header h1{margin:0;font-size:25px}
+header p{font-size:12px;letter-spacing:3px}
+
+main{
+  max-width:600px;
+  margin:auto;
+  padding:20px;
+}
+
+.intro{
+  background:#153e32;
+  color:white;
+  padding:25px;
+  border-radius:18px;
+  text-align:center;
+}
+
+.intro h2{margin-top:0}
+.intro p{line-height:1.6}
+
+.card{
+  background:white;
+  padding:22px;
+  border-radius:16px;
+  margin-top:20px;
+  box-shadow:0 3px 12px rgba(0,0,0,.05);
+}
+
+label{
+  display:block;
+  font-weight:bold;
+  margin:17px 0 7px;
+}
+
+input,select,textarea{
+  width:100%;
+  padding:13px;
+  border:1px solid #d5dfd8;
+  border-radius:10px;
+  font-size:15px;
+  background:#fff;
+}
+
+textarea{
+  min-height:120px;
+  resize:vertical;
+}
+
+.btn{
+  display:block;
+  width:100%;
+  margin-top:22px;
+  padding:16px;
+  border:0;
+  border-radius:12px;
+  background:#153e32;
+  color:white;
+  font-size:16px;
+  font-weight:bold;
+  text-align:center;
+  text-decoration:none;
+}
+
+.back{
+  display:block;
+  text-align:center;
+  margin-top:20px;
+  color:#153e32;
+  text-decoration:none;
+  font-weight:bold;
+}
+
+footer{
+  text-align:center;
+  padding:25px;
+  color:#718078;
+  font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>SERVICE SHOP</h1>
+  <p>FOLLETTO E BIMBY</p>
+</header>
+
+<main>
+
+<section class="intro">
+  <h2>🔧 Richiedi assistenza</h2>
+  <p>
+    Hai bisogno di assistenza per il tuo Folletto o Bimby?
+    Compila il modulo e inviaci la tua richiesta.
+  </p>
+</section>
+
+<div class="card">
+
+  <h3>📋 Dati della richiesta</h3>
+
+  <form id="formAssistenza">
+
+    <label for="tipo">Tipo di prodotto</label>
+    <select id="tipo" required>
+      <option value="">Seleziona</option>
+      <option value="Folletto">Folletto</option>
+      <option value="Bimby">Bimby</option>
+    </select>
+
+    <label for="modello">Modello</label>
+    <input
+      type="text"
+      id="modello"
+      placeholder="Es. VK220 oppure TM6"
+      required
+    >
+
+    <label for="problema">Descrivi il problema</label>
+    <textarea
+      id="problema"
+      placeholder="Descrivi cosa succede al tuo prodotto..."
+      required
+    ></textarea>
+
+    <label for="negozio">Negozio di riferimento</label>
+    <select id="negozio" required>
+      <option value="">Seleziona il negozio</option>
+      <option value="Vittoria">Vittoria</option>
+      <option value="Augusta">Augusta</option>
+      <option value="Caltagirone">Caltagirone</option>
+    </select>
+
+    <label for="nome">Nome e cognome</label>
+    <input
+      type="text"
+      id="nome"
+      placeholder="Inserisci nome e cognome"
+      required
+    >
+
+    <label for="telefono">Numero di telefono</label>
+    <input
+      type="tel"
+      id="telefono"
+      placeholder="Inserisci il tuo numero"
+      required
+    >
+
+    <label for="email">Email (facoltativa)</label>
+    <input
+      type="email"
+      id="email"
+      placeholder="La tua email"
+    >
+
+    <label for="citta">Città</label>
+    <input
+      type="text"
+      id="citta"
+      placeholder="La tua città"
+      required
+    >
+<label style="font-weight:normal;font-size:13px;line-height:1.5">
+  <input type="checkbox" id="privacy" required style="width:auto">
+  Confermo di aver letto l'informativa privacy e acconsento al trattamento dei dati per gestire la mia richiesta di assistenza.
+</label>
+   <button class="btn" type="submit">
+  INVIA RICHIESTA DI ASSISTENZA
+</button>
+  </form>
+
+  <p style="font-size:12px;color:#718078;line-height:1.5">
+    Il modulo è in fase di configurazione. L'invio delle richieste
+    sarà attivato dopo il collegamento al database.
+  </p>
+
+</div>
+
+<a class="back" href="index.html">← Torna alla pagina principale</a>
+
+</main>
+
+<footer>
+SERVICE SHOP FOLLETTO E BIMBY
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="supabase-client.js"></script>
+
+<script>
+document.getElementById("formAssistenza").addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const pulsante = this.querySelector('button[type="submit"]');
+  pulsante.disabled = true;
+  pulsante.textContent = "INVIO IN CORSO...";
+
+  const richiesta = {
+    tipo: document.getElementById("tipo").value,
+    modello: document.getElementById("modello").value.trim(),
+    problema: document.getElementById("problema").value.trim(),
+    negozio: document.getElementById("negozio").value,
+    nome: document.getElementById("nome").value.trim(),
+    telefono: document.getElementById("telefono").value.trim(),
+    email: document.getElementById("email").value.trim() || null,
+    citta: document.getElementById("citta").value.trim()
+  };
+
+  const { error } = await db
+    .from("richieste_assistenza")
+    .insert([richiesta]);
+
+  if (error) {
+    alert("Errore nell'invio della richiesta: " + error.message);
+    pulsante.disabled = false;
+    pulsante.textContent = "INVIA RICHIESTA DI ASSISTENZA";
+  } else {
+    alert("Richiesta inviata correttamente! Ti contatteremo al più presto.");
+    this.reset();
+    pulsante.disabled = false;
+    pulsante.textContent = "INVIA RICHIESTA DI ASSISTENZA";
+  }
+});
+</script>
+
+</body>
+</html>

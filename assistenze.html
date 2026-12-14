@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assistenze - SERVICE SHOP</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f5f1;
+      margin: 0;
+      padding: 20px;
+    }
+    header {
+      background: #176b3a;
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .contenuto {
+      max-width: 1000px;
+      margin: 25px auto;
+    }
+    .scheda {
+      background: white;
+      padding: 20px;
+      margin: 15px 0;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px #0001;
+    }
+    button, select {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin: 5px;
+    }
+    button {
+      background: #176b3a;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    .richiesta {
+      background: white;
+      padding: 18px;
+      margin: 15px 0;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px #0001;
+      overflow-wrap: anywhere;
+    }
+    .dati {
+      line-height: 1.7;
+    }
+    .stato {
+      background: #f0f5f1;
+      padding: 10px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>SERVICE SHOP</h1>
+  <p>Gestione richieste di assistenza</p>
+</header>
+
+<div class="contenuto">
+  <div class="scheda">
+    <h2>Richieste ricevute</h2>
+    <p>Visualizza i dati dei clienti e aggiorna lo stato delle assistenze.</p>
+    <button onclick="caricaRichieste()">AGGIORNA ELENCO</button>
+    <button onclick="window.location.href='gestione.html'">TORNA ALL'AREA GESTIONE</button>
+  </div>
+
+  <div id="elenco">
+    Caricamento richieste...
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="supabase-client.js"></script>
+
+<script>
+const ADMIN_ID = "9d73475a-1281-476c-ad34-a46ec863fe24";
+
+async function controllaAccesso() {
+  const { data } = await db.auth.getUser();
+
+  if (!data.user || data.user.id !== ADMIN_ID) {
+    window.location.href = "admin.html";
+    return false;
+  }
+
+  return true;
+}
+
+function sicuro(testo) {
+  return String(testo ?? "").replace(/[&<>"']/g, function(carattere) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    }[carattere];
+  });
+}
+
+async function caricaRichieste() {
+  const elenco = document.getElementById("elenco");
+  elenco.textContent = "Caricamento richieste...";
+
+  const { data, error } = await db
+    .from("richieste_assistenza")
+    .select("*")
+    .order("creato_il", { ascending: false });
+
+  if (error) {
+    elenco.textContent = "Errore nel caricamento: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    elenco.innerHTML = "<div class='scheda'>Non ci sono richieste di assistenza.</div>";
+    return;
+  }
+
+  elenco.innerHTML = "";
+
+  data.forEach(function(richiesta) {
+    const scheda = document.createElement("div");
+    scheda.className = "richiesta";
+
+    const dataRichiesta = new Date(richiesta.creato_il).toLocaleString("it-IT");
+
+    scheda.innerHTML = `
+      <h2>Richiesta #${sicuro(richiesta.id)}</h2>
+      <div class="dati">
+        <strong>Data:</strong> ${sicuro(dataRichiesta)}<br>
+        <strong>Cliente:</strong> ${sicuro(richiesta.nome)}<br>
+        <strong>Telefono:</strong> ${sicuro(richiesta.telefono)}<br>
+        <strong>Email:</strong> ${sicuro(richiesta.email || "Non indicata")}<br>
+        <strong>Città:</strong> ${sicuro(richiesta.citta)}<br>
+        <strong>Prodotto:</strong> ${sicuro(richiesta.tipo)}<br>
+        <strong>Modello:</strong> ${sicuro(richiesta.modello)}<br>
+        <strong>Problema:</strong> ${sicuro(richiesta.problema)}<br>
+        <strong>Negozio:</strong> ${sicuro(richiesta.negozio)}
+      </div>
+
+      <div class="stato">
+        <strong>Stato assistenza:</strong>
+        <select class="selezione-stato" data-id="${sicuro(richiesta.id)}">
+          ${["Nuova", "Contattato", "In lavorazione", "In attesa ricambi", "Pronta", "Completata", "Annullata"].map(function(stato) {
+            return `<option value="${stato}" ${richiesta.stato === stato ? "selected" : ""}>${stato}</option>`;
+          }).join("")}
+        </select>
+      </div>
+    `;
+
+    elenco.appendChild(scheda);
+  });
+
+  document.querySelectorAll(".selezione-stato").forEach(function(selezione) {
+    selezione.addEventListener("change", aggiornaStato);
+  });
+}
+
+async function aggiornaStato(event) {
+  const selezione = event.target;
+  const id = selezione.dataset.id;
+  const nuovoStato = selezione.value;
+
+  selezione.disabled = true;
+
+  const { error } = await db
+    .from("richieste_assistenza")
+    .update({ stato: nuovoStato })
+    .eq("id", id);
+
+  if (error) {
+    alert("Errore nell'aggiornamento: " + error.message);
+  } else {
+    alert("Stato della richiesta aggiornato correttamente!");
+  }
+
+  await caricaRichieste();
+}
+
+(async function() {
+  const accessoConsentito = await controllaAccesso();
+
+  if (accessoConsentito) {
+    await caricaRichieste();
+  }
+})();
+</script>
+
+</body>
+</html>
