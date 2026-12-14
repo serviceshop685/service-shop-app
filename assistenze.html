@@ -265,6 +265,7 @@ scheda.appendChild(areaNota);
   });
 }
 
+
 async function aggiornaStato(event) {
   const selezione = event.target;
   const id = selezione.dataset.id;
@@ -272,19 +273,56 @@ async function aggiornaStato(event) {
 
   selezione.disabled = true;
 
-  const { error } = await db
+  const { data, error } = await db
     .from("richieste_assistenza")
     .update({ stato: nuovoStato })
-    .eq("id", id);
+    .eq("id", id)
+    .select("nome, telefono, modello, stato")
+    .single();
 
   if (error) {
     alert("Errore nell'aggiornamento: " + error.message);
+    await caricaRichieste();
+    return;
+  }
+
+  const messaggi = {
+    "Contattato": "Abbiamo ricevuto la tua richiesta di assistenza e ti abbiamo preso in carico.",
+    "In lavorazione": "La tua assistenza è attualmente in lavorazione.",
+    "In attesa ricambi": "La tua riparazione è in attesa dei ricambi necessari.",
+    "Pronta": "La tua riparazione è pronta! Puoi contattare il negozio per organizzare il ritiro.",
+    "Completata": "La tua assistenza è stata completata. Grazie per aver scelto SERVICE SHOP!"
+  };
+
+  const testo = messaggi[nuovoStato];
+
+  if (testo && data.telefono) {
+    let telefono = data.telefono.replace(/\D/g, "");
+
+    if (telefono.length === 10 && telefono.startsWith("3")) {
+      telefono = "39" + telefono;
+    }
+
+    const messaggio =
+      "Ciao " + data.nome + ",\n\n" +
+      testo + "\n\n" +
+      "Modello: " + data.modello + "\n\n" +
+      "SERVICE SHOP";
+
+    const linkWhatsApp =
+      "https://wa.me/" + telefono +
+      "?text=" + encodeURIComponent(messaggio);
+
+    if (confirm("Stato aggiornato! Vuoi aprire WhatsApp per avvisare il cliente?")) {
+      window.location.href = linkWhatsApp;
+    }
   } else {
     alert("Stato della richiesta aggiornato correttamente!");
   }
 
   await caricaRichieste();
 }
+
 
 (async function() {
   const accessoConsentito = await controllaAccesso();
