@@ -85,6 +85,7 @@
 <script src="supabase-client.js"></script>
 
 <script>
+
 const ADMIN_ID = "9d73475a-1281-476c-ad34-a46ec863fe24";
 
 async function controllaAccesso() {
@@ -131,28 +132,58 @@ async function caricaRichieste() {
 
   elenco.innerHTML = "";
 
-  data.forEach(function(richiesta) {
+  for (const richiesta of data) {
     const scheda = document.createElement("div");
     scheda.className = "richiesta";
 
     const dataRichiesta = new Date(richiesta.creato_il).toLocaleString("it-IT");
 
+    let fotoHTML = "";
+
+    if (Array.isArray(richiesta.foto_paths) && richiesta.foto_paths.length > 0) {
+      fotoHTML = "<h3>📷 Fotografie del prodotto</h3><div style='display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;'>";
+
+      for (const percorso of richiesta.foto_paths) {
+        const { data: fotoFirmata, error: erroreFoto } = await db.storage
+          .from("foto-assistenze")
+          .createSignedUrl(percorso, 3600);
+
+        if (!erroreFoto && fotoFirmata) {
+          fotoHTML += `
+            <a href="${sicuro(fotoFirmata.signedUrl)}" target="_blank" rel="noopener noreferrer">
+              <img
+                src="${sicuro(fotoFirmata.signedUrl)}"
+                alt="Foto del prodotto"
+                style="width:150px;height:150px;object-fit:cover;border-radius:10px;border:1px solid #ddd;"
+              >
+            </a>
+          `;
+        } else {
+          fotoHTML += "<p>Una fotografia non è disponibile.</p>";
+        }
+      }
+
+      fotoHTML += "</div>";
+    } else {
+      fotoHTML = "<p><strong>Fotografie:</strong> Nessuna foto allegata.</p>";
+    }
+
     scheda.innerHTML = `
       <h2>Richiesta #${sicuro(richiesta.id)}</h2>
+
       <div class="dati">
         <strong>Data:</strong> ${sicuro(dataRichiesta)}<br>
         <strong>Cliente:</strong> ${sicuro(richiesta.nome)}<br>
         <strong>Telefono:</strong> ${sicuro(richiesta.telefono)}<br>
 
-
-<a
-  href="https://wa.me/${String(richiesta.telefono).replace(/\D/g, '')}?text=${encodeURIComponent('Buongiorno ' + richiesta.nome + ', siamo SERVICE SHOP. Abbiamo ricevuto la sua richiesta di assistenza per ' + richiesta.tipo + ' ' + richiesta.modello + '. La contattiamo per darle aggiornamenti. A presto!')}"
-  target="_blank"
-  rel="noopener noreferrer"
-  style="display:inline-block;background:#25D366;color:white;padding:10px 14px;border-radius:8px;text-decoration:none;margin:10px 0;"
->
-  CONTATTA SU WHATSAPP
-</a><br>
+        <a
+          href="https://wa.me/${String(richiesta.telefono).replace(/\D/g, '')}?text=${encodeURIComponent('Buongiorno ' + richiesta.nome + ', siamo SERVICE SHOP. Abbiamo ricevuto la sua richiesta di assistenza per ' + richiesta.tipo + ' ' + richiesta.modello + '. La contattiamo per darle aggiornamenti. A presto!')}"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display:inline-block;background:#25D366;color:white;padding:10px 14px;border-radius:8px;text-decoration:none;margin:10px 0;"
+        >
+          CONTATTA SU WHATSAPP
+        </a><br>
 
         <strong>Email:</strong> ${sicuro(richiesta.email || "Non indicata")}<br>
         <strong>Città:</strong> ${sicuro(richiesta.citta)}<br>
@@ -162,18 +193,72 @@ async function caricaRichieste() {
         <strong>Negozio:</strong> ${sicuro(richiesta.negozio)}
       </div>
 
-      <div class="stato">
-        <strong>Stato assistenza:</strong>
-        <select class="selezione-stato" data-id="${sicuro(richiesta.id)}">
-          ${["Nuova", "Contattato", "In lavorazione", "In attesa ricambi", "Pronta", "Completata", "Annullata"].map(function(stato) {
-            return `<option value="${stato}" ${richiesta.stato === stato ? "selected" : ""}>${stato}</option>`;
-          }).join("")}
-        </select>
-      </div>
+      ${fotoHTML}
+
+     <div class="stato">
+  <strong>Stato assistenza:</strong>
+  <select class="selezione-stato" data-id="${sicuro(richiesta.id)}">
+    ${(function() {
+      const transizioni = {
+        "Nuova": ["Nuova", "Contattato", "Annullata"],
+        "Contattato": ["Contattato", "In lavorazione", "Annullata"],
+        "In lavorazione": ["In lavorazione", "In attesa ricambi", "Pronta", "Annullata"],
+        "In attesa ricambi": ["In attesa ricambi", "In lavorazione", "Pronta", "Annullata"],
+        "Pronta": ["Pronta", "Completata", "In lavorazione", "Annullata"],
+        "Completata": ["Completata", "In lavorazione"],
+        "Annullata": ["Annullata", "In lavorazione"]
+      };
+
+      return (transizioni[richiesta.stato] || ["Nuova", "Contattato", "Annullata"])
+        .map(function(stato) {
+          return `<option value="${stato}" ${richiesta.stato === stato ? "selected" : ""}>${stato}</option>`;
+        }).join("");
+    })()}
+  </select>
+</div>
     `;
 
     elenco.appendChild(scheda);
-  });
+    const areaNota = document.createElement("div");
+areaNota.style.marginTop = "15px";
+
+const etichettaNota = document.createElement("strong");
+etichettaNota.textContent = "Nota interna del tecnico:";
+
+const campoNota = document.createElement("textarea");
+campoNota.value = richiesta.nota_tecnico || "";
+campoNota.placeholder = "Scrivi diagnosi, ricambi necessari, lavori effettuati...";
+campoNota.style.width = "100%";
+campoNota.style.minHeight = "90px";
+campoNota.style.display = "block";
+campoNota.style.marginTop = "8px";
+campoNota.style.padding = "10px";
+campoNota.style.boxSizing = "border-box";
+
+const pulsanteNota = document.createElement("button");
+pulsanteNota.type = "button";
+pulsanteNota.textContent = "SALVA NOTA";
+
+pulsanteNota.addEventListener("click", async function() {
+  pulsanteNota.disabled = true;
+
+  const { error } = await db
+    .from("richieste_assistenza")
+    .update({ nota_tecnico: campoNota.value.trim() })
+    .eq("id", richiesta.id);
+
+  pulsanteNota.disabled = false;
+
+  if (error) {
+    alert("Errore nel salvataggio della nota: " + error.message);
+  } else {
+    alert("Nota tecnica salvata correttamente!");
+  }
+});
+
+areaNota.append(etichettaNota, campoNota, pulsanteNota);
+scheda.appendChild(areaNota);
+  }
 
   document.querySelectorAll(".selezione-stato").forEach(function(selezione) {
     selezione.addEventListener("change", aggiornaStato);
@@ -207,8 +292,7 @@ async function aggiornaStato(event) {
   if (accessoConsentito) {
     await caricaRichieste();
   }
-})();
+})()
 </script>
-
 </body>
 </html>

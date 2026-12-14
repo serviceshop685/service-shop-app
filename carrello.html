@@ -1,0 +1,512 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carrello - SERVICE SHOP</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="supabase-client.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f7f4;
+      color: #183b2b;
+    }
+
+    header {
+      background: linear-gradient(135deg, #176b45, #0f5135);
+      color: white;
+      text-align: center;
+      padding: 28px 15px;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    .riquadro {
+      background: white;
+      padding: 22px;
+      border-radius: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 22px rgba(20,65,43,.08);
+    }
+
+    .articolo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      padding: 15px 0;
+      border-bottom: 1px solid #e1ebe4;
+    }
+
+    .articolo h3 { margin: 0 0 8px; }
+    .articolo p { margin: 5px 0; }
+
+    .quantita {
+      width: 75px;
+      padding: 9px;
+      border: 1px solid #cbd9cf;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    .rimuovi {
+      background: #fbe9e9;
+      color: #a52b2b;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .totale {
+      font-size: 25px;
+      font-weight: bold;
+      color: #176b45;
+      text-align: right;
+    }
+
+    .bottone {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      margin-top: 15px;
+      border: 0;
+      border-radius: 12px;
+      background: #176b45;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .secondario {
+      background: #e7f2eb;
+      color: #176b45;
+    }
+
+    .vuoto {
+      text-align: center;
+      padding: 30px 10px;
+      color: #63756a;
+    }
+
+    .campo {
+      margin-bottom: 16px;
+    }
+
+    .campo label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 7px;
+    }
+
+    .campo input,
+    .campo select,
+    .campo textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd9cf;
+      border-radius: 9px;
+      font-size: 16px;
+      font-family: Arial, sans-serif;
+    }
+
+    .campo textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .nota {
+      background: #fff8e6;
+      padding: 13px;
+      border-radius: 9px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    #messaggio {
+      margin-top: 15px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    @media (max-width: 550px) {
+      .articolo {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>SERVICE SHOP 💚</h1>
+  <p>Il tuo carrello</p>
+</header>
+
+<main>
+
+  <section class="riquadro">
+    <h2>Riepilogo prodotti</h2>
+    <div id="elencoCarrello">
+      <p>Caricamento carrello...</p>
+    </div>
+  </section>
+
+  <section class="riquadro">
+    <p class="totale" id="totale">Totale: € 0,00</p>
+
+    <a href="index.html" class="bottone secondario">
+      CONTINUA GLI ACQUISTI
+    </a>
+  </section>
+
+  <section class="riquadro" id="sezioneOrdine">
+    <h2>Completa il tuo ordine</h2>
+
+    <form id="formOrdine">
+
+      <div class="campo">
+        <label for="nome">Nome e cognome *</label>
+        <input type="text" id="nome" required maxlength="120">
+      </div>
+
+      <div class="campo">
+        <label for="telefono">Numero di telefono *</label>
+        <input type="tel" id="telefono" required maxlength="30">
+      </div>
+
+      <div class="campo">
+        <label for="email">Email</label>
+        <input type="email" id="email" maxlength="150">
+      </div>
+
+      <div class="campo">
+        <label for="negozio">Negozio di riferimento *</label>
+        <select id="negozio" required>
+          <option value="">Seleziona un negozio</option>
+          <option value="Vittoria">Vittoria</option>
+          <option value="Augusta">Augusta</option>
+          <option value="Caltagirone">Caltagirone</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="consegna">Modalità di consegna *</label>
+        <select id="consegna" required>
+          <option value="Ritiro in negozio">Ritiro in negozio</option>
+          <option value="Spedizione a domicilio">Spedizione a domicilio</option>
+        </select>
+      </div>
+
+      <div class="campo" id="campoIndirizzo" style="display:none;">
+        <label for="indirizzo">Indirizzo completo di spedizione *</label>
+        <input type="text" id="indirizzo" maxlength="250">
+      </div>
+
+      <div class="campo">
+        <label for="metodo">Tipo di ordine *</label>
+        <select id="metodo" required>
+          <option value="Richiesta ordine">Richiesta ordine</option>
+          <option value="Acquisto online">Acquisto online</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="note">Note aggiuntive</label>
+        <textarea id="note" maxlength="1000"
+          placeholder="Eventuali informazioni aggiuntive..."></textarea>
+      </div>
+
+      <div class="nota">
+        L'invio dell'ordine non comporta ancora un pagamento online.
+        Il negozio verificherà la disponibilità e ti contatterà per
+        confermare l'ordine e le modalità di pagamento.
+      </div>
+
+      <button type="submit" class="bottone" id="confermaOrdine">
+        CONFERMA ORDINE
+      </button>
+
+      <p id="messaggio"></p>
+
+    </form>
+  </section>
+
+</main>
+
+<script>
+
+const chiaveCarrello = "service_shop_carrello";
+
+function leggiCarrello() {
+  try {
+    return JSON.parse(localStorage.getItem(chiaveCarrello)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function salvaCarrello(carrello) {
+  localStorage.setItem(chiaveCarrello, JSON.stringify(carrello));
+}
+
+function euro(valore) {
+  return Number(valore).toLocaleString("it-IT", {
+    style: "currency",
+    currency: "EUR"
+  });
+}
+
+async function mostraCarrello() {
+
+  const elenco = document.getElementById("elencoCarrello");
+  const totaleCampo = document.getElementById("totale");
+  const sezioneOrdine = document.getElementById("sezioneOrdine");
+  const negozioSelezionato = document.getElementById("negozio").value;
+  const carrello = leggiCarrello();
+
+  elenco.innerHTML = "";
+
+  if (carrello.length === 0) {
+
+    elenco.innerHTML = `
+      <div class="vuoto">
+        <h3>Il carrello è vuoto</h3>
+        <p>Non hai ancora aggiunto prodotti.</p>
+      </div>
+    `;
+
+    totaleCampo.textContent = "Totale: € 0,00";
+    sezioneOrdine.style.display = "none";
+    return;
+  }
+
+  sezioneOrdine.style.display = "block";
+
+  const idProdotti = carrello.map(articolo => articolo.id);
+
+  const { data: scorte, error } = await db
+    .from("giacenze")
+    .select("prodotto_id, negozio, quantita")
+    .in("prodotto_id", idProdotti);
+
+  if (error) {
+    console.error(error);
+    elenco.textContent = "Errore nel caricamento delle disponibilità.";
+    return;
+  }
+
+  let totale = 0;
+
+  carrello.forEach((articolo, indice) => {
+
+  const scorteProdotto = (scorte || []).filter(
+  scorta =>
+    Number(scorta.prodotto_id) === Number(articolo.id) &&
+    scorta.negozio === negozioSelezionato
+);
+
+    const disponibilita = scorteProdotto.reduce(
+      (somma, scorta) => somma + Number(scorta.quantita),
+      0
+    );
+
+    articolo.disponibilita = disponibilita;
+
+    const prezzo = Number(articolo.prezzo);
+    const quantita = Number(articolo.quantita);
+    const subtotale = prezzo * quantita;
+
+    totale += subtotale;
+
+    const riga = document.createElement("div");
+    riga.className = "articolo";
+
+    const informazioni = document.createElement("div");
+
+    const nome = document.createElement("h3");
+    nome.textContent = articolo.nome;
+
+    const prezzoUnitario = document.createElement("p");
+    prezzoUnitario.textContent = "Prezzo: " + euro(prezzo);
+
+    const subtotaleCampo = document.createElement("p");
+    subtotaleCampo.textContent = "Subtotale: " + euro(subtotale);
+
+    const disponibilitaCampo = document.createElement("p");
+    disponibilitaCampo.textContent =
+    "Disponibilità presso " + (negozioSelezionato || "il negozio selezionato") + ": " + disponibilita
+
+    informazioni.append(
+      nome,
+      prezzoUnitario,
+      subtotaleCampo,
+      disponibilitaCampo
+    );
+
+    const comandi = document.createElement("div");
+
+    const quantitaCampo = document.createElement("input");
+    quantitaCampo.type = "number";
+    quantitaCampo.min = "1";
+    quantitaCampo.max = String(disponibilita);
+    quantitaCampo.value = quantita;
+    quantitaCampo.className = "quantita";
+
+    quantitaCampo.addEventListener("change", () => {
+
+      const nuovaQuantita = Number(quantitaCampo.value);
+
+      if (
+        !Number.isInteger(nuovaQuantita) ||
+        nuovaQuantita < 1 ||
+        nuovaQuantita > disponibilita
+      ) {
+        alert("Quantità non valida. Disponibilità massima: " +
+          disponibilita);
+        mostraCarrello();
+        return;
+      }
+
+      const aggiornato = leggiCarrello();
+      aggiornato[indice].quantita = nuovaQuantita;
+      salvaCarrello(aggiornato);
+      mostraCarrello();
+    });
+
+    const rimuovi = document.createElement("button");
+    rimuovi.type = "button";
+    rimuovi.className = "rimuovi";
+    rimuovi.textContent = "Rimuovi";
+
+    rimuovi.addEventListener("click", () => {
+
+      const aggiornato = leggiCarrello();
+      aggiornato.splice(indice, 1);
+      salvaCarrello(aggiornato);
+      mostraCarrello();
+    });
+
+    comandi.append(quantitaCampo, rimuovi);
+    riga.append(informazioni, comandi);
+    elenco.appendChild(riga);
+  });
+
+  salvaCarrello(carrello);
+  totaleCampo.textContent = "Totale: " + euro(totale);
+}
+document.getElementById("negozio").addEventListener("change", function() {
+  mostraCarrello();
+});
+document.getElementById("consegna").addEventListener("change", function() {
+
+  const campoIndirizzo = document.getElementById("campoIndirizzo");
+  const indirizzo = document.getElementById("indirizzo");
+
+  const spedizione = this.value === "Spedizione a domicilio";
+
+  campoIndirizzo.style.display = spedizione ? "block" : "none";
+  indirizzo.required = spedizione;
+
+  if (!spedizione) {
+    indirizzo.value = "";
+  }
+});
+
+document.getElementById("formOrdine").addEventListener("submit", async function(event) {
+
+  event.preventDefault();
+
+  const pulsante = document.getElementById("confermaOrdine");
+  const messaggio = document.getElementById("messaggio");
+  const carrello = leggiCarrello();
+
+  if (carrello.length === 0) {
+    alert("Il carrello è vuoto.");
+    return;
+  }
+
+  const righe = carrello.map(articolo => ({
+    id: articolo.id,
+    quantita: Number(articolo.quantita)
+  }));
+
+  const datiOrdine = {
+    p_cliente_nome: document.getElementById("nome").value.trim(),
+    p_cliente_telefono: document.getElementById("telefono").value.trim(),
+    p_cliente_email: document.getElementById("email").value.trim(),
+    p_negozio: document.getElementById("negozio").value,
+    p_metodo_ordine: document.getElementById("metodo").value,
+    p_modalita_consegna: document.getElementById("consegna").value,
+    p_indirizzo_spedizione: document.getElementById("indirizzo").value.trim(),
+    p_note: document.getElementById("note").value.trim(),
+    p_righe: righe
+  };
+
+  pulsante.disabled = true;
+  pulsante.textContent = "INVIO IN CORSO...";
+  messaggio.textContent = "";
+
+  try {
+
+    const { data: ordineId, error } = await db.rpc(
+      "crea_ordine_con_righe",
+      datiOrdine
+    );
+
+    if (error) {
+      throw error;
+    }
+
+    localStorage.removeItem(chiaveCarrello);
+
+    document.getElementById("elencoCarrello").innerHTML = `
+      <div class="vuoto">
+        <h2>Ordine ricevuto! 💚</h2>
+        <p>Il tuo numero ordine è <strong>#${ordineId}</strong></p>
+        <p>Il negozio ti contatterà per la conferma.</p>
+      </div>
+    `;
+
+    document.getElementById("totale").textContent = "Ordine inviato";
+
+    document.getElementById("sezioneOrdine").style.display = "none";
+
+  } catch (errore) {
+
+    console.error(errore);
+
+    messaggio.style.color = "#b3261e";
+    messaggio.textContent =
+      "Non è stato possibile inviare l'ordine: " + errore.message;
+
+    pulsante.disabled = false;
+    pulsante.textContent = "CONFERMA ORDINE";
+  }
+
+});
+
+mostraCarrello();
+
+</script>
+
+</body>
+</html>

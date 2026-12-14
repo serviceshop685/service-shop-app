@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -25,32 +26,41 @@
       max-width: 1000px;
       margin: 25px auto;
     }
-.riepilogo {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-  margin: 20px 0;
-}
 
-.riepilogo .scheda-riepilogo {
-  background: white;
-  padding: 18px;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px #0001;
-  text-align: center;
-}
+    .riepilogo {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 20px 0;
+    }
 
-.scheda-riepilogo h3 {
-  color: #176b3a;
-  font-size: 28px;
-  margin: 5px 0;
-}
+    .scheda-riepilogo {
+      background: white;
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px #0001;
+      text-align: center;
+    }
+
+    .scheda-riepilogo h3 {
+      color: #176b3a;
+      font-size: 28px;
+      margin: 5px 0;
+    }
+
     .ordine {
       background: white;
       padding: 20px;
       margin: 15px 0;
       border-radius: 12px;
       box-shadow: 0 2px 8px #0001;
+    }
+
+    .articolo-ordine {
+      background: #f0f5f1;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 8px 0;
     }
 
     button, select {
@@ -65,52 +75,69 @@
       color: white;
       cursor: pointer;
     }
+
+    .whatsapp {
+      display: inline-block;
+      margin-top: 15px;
+      padding: 12px 18px;
+      background: #25D366;
+      color: white;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: bold;
+    }
   </style>
 </head>
 
 <body>
 
-  <header>
-    <h1>SERVICE SHOP</h1>
-    <p>Gestione ordini clienti</p>
-  </header>
+<header>
+  <h1>SERVICE SHOP</h1>
+  <p>Gestione ordini clienti</p>
+</header>
 
-  <div class="contenuto">
-    <button onclick="window.location.href='gestione.html'">
-      TORNA ALL'AREA GESTIONE
-    </button>
+<div class="contenuto">
 
-    <h2>Riepilogo ordini</h2>
+  <button onclick="window.location.href='gestione.html'">
+    TORNA ALL'AREA GESTIONE
+  </button>
 
-<div id="riepilogo" class="riepilogo">
-  Caricamento riepilogo...
-</div>
+  <h2>Riepilogo ordini</h2>
 
-<h2>Ordini ricevuti</h2>
-
-<label for="filtroNegozio">Filtra per negozio:</label>
-
-<select id="filtroNegozio" onchange="filtraOrdini()" style="padding:10px; border-radius:8px; margin:10px;">
-  <option value="Tutti">Tutti i negozi</option>
-  <option value="Vittoria">Vittoria</option>
-  <option value="Augusta">Augusta</option>
-  <option value="Caltagirone">Caltagirone</option>
-</select>
-
-<div id="elencoOrdini">
-  Caricamento ordini...
-</div>
+  <div id="riepilogo" class="riepilogo">
+    Caricamento riepilogo...
   </div>
+
+  <h2>Ordini ricevuti</h2>
+
+  <label for="filtroNegozio">Filtra per negozio:</label>
+
+  <select id="filtroNegozio" onchange="filtraOrdini()">
+    <option value="Tutti">Tutti i negozi</option>
+    <option value="Vittoria">Vittoria</option>
+    <option value="Augusta">Augusta</option>
+    <option value="Caltagirone">Caltagirone</option>
+  </select>
+
+  <div id="elencoOrdini">Caricamento ordini...</div>
+
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-client.js"></script>
+
 <script>
+
+const UID_AMMINISTRATORE = "9d73475a-1281-476c-ad34-a46ec863fe24";
+
 async function caricaOrdini() {
+
   const elenco = document.getElementById("elencoOrdini");
 
-  const { data: utente } = await db.auth.getUser();
+  const { data: sessione } = await db.auth.getUser();
 
-  if (!utente.user || utente.user.id !== "9d73475a-1281-476c-ad34-a46ec863fe24") {
+  if (!sessione.user || sessione.user.id !== UID_AMMINISTRATORE) {
     window.location.href = "admin.html";
     return;
   }
@@ -121,196 +148,258 @@ async function caricaOrdini() {
     .order("creato_il", { ascending: false });
 
   if (error) {
-    elenco.textContent = "Errore nel caricamento degli ordini: " + error.message;
+    elenco.textContent = "Errore nel caricamento: " + error.message;
     return;
   }
-const totaleOrdini = ordini.length;
 
-const nuoviOrdini = ordini.filter(o => o.stato === "Nuovo").length;
+  const totaleOrdini = ordini.length;
+  const nuoviOrdini = ordini.filter(o => o.stato === "Nuovo").length;
+  const confermati = ordini.filter(o => o.stato === "Confermato").length;
+  const consegnati = ordini.filter(o => o.stato === "Consegnato").length;
 
-const confermati = ordini.filter(o => o.stato === "Confermato").length;
+  const daPagare = ordini.filter(o =>
+    o.stato_pagamento === "Non pagato" ||
+    o.stato_pagamento === "Pagamento in attesa"
+  ).length;
 
-const consegnati = ordini.filter(o => o.stato === "Consegnato").length;
+  document.getElementById("riepilogo").innerHTML = `
+    <div class="scheda-riepilogo">
+      <p>Totale ordini</p>
+      <h3>${totaleOrdini}</h3>
+    </div>
 
-const daPagare = ordini.filter(o =>
-  o.stato_pagamento === "Non pagato" ||
-  o.stato_pagamento === "Pagamento in attesa"
-).length;
+    <div class="scheda-riepilogo">
+      <p>Nuovi ordini</p>
+      <h3>${nuoviOrdini}</h3>
+    </div>
 
-document.getElementById("riepilogo").innerHTML = `
-  <div class="scheda-riepilogo">
-    <p>Totale ordini</p>
-    <h3>${totaleOrdini}</h3>
-  </div>
+    <div class="scheda-riepilogo">
+      <p>Ordini confermati</p>
+      <h3>${confermati}</h3>
+    </div>
 
-  <div class="scheda-riepilogo">
-    <p>Nuovi ordini</p>
-    <h3>${nuoviOrdini}</h3>
-  </div>
+    <div class="scheda-riepilogo">
+      <p>Ordini consegnati</p>
+      <h3>${consegnati}</h3>
+    </div>
 
-  <div class="scheda-riepilogo">
-    <p>Ordini confermati</p>
-    <h3>${confermati}</h3>
-  </div>
+    <div class="scheda-riepilogo">
+      <p>Ordini da pagare</p>
+      <h3>${daPagare}</h3>
+    </div>
+  `;
 
-  <div class="scheda-riepilogo">
-    <p>Ordini consegnati</p>
-    <h3>${consegnati}</h3>
-  </div>
-
-  <div class="scheda-riepilogo">
-    <p>Ordini da pagare</p>
-    <h3>${daPagare}</h3>
-  </div>
-`;
-  if (!ordini || ordini.length === 0) {
+  if (ordini.length === 0) {
     elenco.textContent = "Non ci sono ancora ordini ricevuti.";
     return;
   }
 
-  elenco.innerHTML = "";
-const filtro = document.getElementById("filtroNegozio").value;
+  const { data: righe, error: erroreRighe } = await db
+    .from("righe_ordine")
+    .select("*");
 
-const ordiniFiltrati = filtro === "Tutti"
-  ? ordini
-  : ordini.filter(ordine => ordine.negozio === filtro);
+  if (erroreRighe) {
+    elenco.textContent = "Errore nel caricamento degli articoli: " + erroreRighe.message;
+    return;
+  }
+
+  elenco.innerHTML = "";
+
+  const filtro = document.getElementById("filtroNegozio").value;
+
+  const ordiniFiltrati = filtro === "Tutti"
+    ? ordini
+    : ordini.filter(ordine => ordine.negozio === filtro);
+
   for (const ordine of ordiniFiltrati) {
+
     const scheda = document.createElement("div");
     scheda.className = "ordine";
 
     const titolo = document.createElement("h3");
     titolo.textContent = "Ordine #" + ordine.id;
+    scheda.appendChild(titolo);
 
     const dettagli = document.createElement("p");
-    scheda.appendChild(dettagli);
-    const informazioni = document.createElement("p");
 
-informazioni.textContent =
-  "Email: " + (ordine.cliente_email || "Non indicata") +
-  " | Consegna: " + (ordine.modalita_consegna || "Non indicata") +
-  " | Indirizzo: " + (ordine.indirizzo_spedizione || "Non indicato") +
-  " | Note: " + (ordine.note || "Nessuna");
-
-scheda.appendChild(informazioni);
     dettagli.textContent =
       "Data: " + new Date(ordine.creato_il).toLocaleString("it-IT") +
       " | Cliente: " + ordine.cliente_nome +
       " | Telefono: " + ordine.cliente_telefono +
-      " | Prodotto: " + ordine.prodotto_nome +
-      " | Quantità: " + ordine.quantita +
       " | Negozio: " + ordine.negozio +
       " | Metodo: " + ordine.metodo_ordine;
 
-    scheda.appendChild(titolo);
     scheda.appendChild(dettagli);
+
+    const articoli = righe.filter(riga => riga.ordine_id === ordine.id);
+
+    const titoloArticoli = document.createElement("h4");
+    titoloArticoli.textContent = "Prodotti ordinati:";
+    scheda.appendChild(titoloArticoli);
+
+    if (articoli.length > 0) {
+
+      let totale = 0;
+
+      for (const articolo of articoli) {
+
+        const riga = document.createElement("div");
+        riga.className = "articolo-ordine";
+
+        const subtotale = Number(articolo.subtotale);
+        totale += subtotale;
+
+        riga.textContent =
+          articolo.prodotto_nome +
+          " | Quantità: " + articolo.quantita +
+          " | Prezzo unitario: € " + Number(articolo.prezzo_unitario).toFixed(2) +
+          " | Subtotale: € " + subtotale.toFixed(2);
+
+        scheda.appendChild(riga);
+      }
+
+      const totaleOrdine = document.createElement("h3");
+      totaleOrdine.textContent = "Totale ordine: € " + totale.toFixed(2);
+      totaleOrdine.style.color = "#176b3a";
+      scheda.appendChild(totaleOrdine);
+
+    } else {
+
+      const vecchioOrdine = document.createElement("p");
+
+      vecchioOrdine.textContent =
+        ordine.prodotto_nome +
+        " | Quantità: " + ordine.quantita;
+
+      scheda.appendChild(vecchioOrdine);
+    }
+
+    const informazioni = document.createElement("p");
+
+    informazioni.textContent =
+      "Email: " + (ordine.cliente_email || "Non indicata") +
+      " | Consegna: " + (ordine.modalita_consegna || "Non indicata") +
+      " | Indirizzo: " + (ordine.indirizzo_spedizione || "Non indicato") +
+      " | Note: " + (ordine.note || "Nessuna");
+
+    scheda.appendChild(informazioni);
+
     const stato = document.createElement("select");
 
-const statiDisponibili = [
-  "Nuovo",
-  "Confermato",
-  "In preparazione",
-  "Pronto per il ritiro",
-  "Spedito",
-  "Consegnato",
-  "Annullato"
+   const statoAttuale = ordine.stato || "Nuovo";
+
+const transizioniConsentite = {
+  "Nuovo": ["Confermato", "Annullato"],
+  "Confermato": ["In preparazione", "Annullato"],
+  "In preparazione": ["Pronto per il ritiro", "Spedito", "Annullato"],
+  "Pronto per il ritiro": ["Consegnato", "Annullato"],
+  "Spedito": ["Consegnato"],
+  "Consegnato": [],
+  "Annullato": []
+};
+
+const statiPossibili = [
+  statoAttuale,
+  ...(transizioniConsentite[statoAttuale] || [])
 ];
 
-for (const valore of statiDisponibili) {
+for (const valore of statiPossibili) {
   const opzione = document.createElement("option");
   opzione.value = valore;
   opzione.textContent = valore;
   stato.appendChild(opzione);
 }
 
-stato.value = ordine.stato || "Nuovo";
+stato.value = statoAttuale;
+stato.disabled = transizioniConsentite[statoAttuale]?.length === 0;
 
-scheda.appendChild(document.createElement("br"));
-scheda.appendChild(document.createTextNode("Stato ordine: "));
-scheda.appendChild(stato);
-const pagamento = document.createElement("select");
+    scheda.appendChild(document.createElement("br"));
+    scheda.appendChild(document.createTextNode("Stato ordine: "));
+    scheda.appendChild(stato);
 
-const pagamentiDisponibili = [
-  "Non pagato",
-  "Pagamento in attesa",
-  "Pagato",
-  "Rimborso effettuato"
-];
+    const pagamento = document.createElement("select");
 
-for (const valore of pagamentiDisponibili) {
-  const opzione = document.createElement("option");
-  opzione.value = valore;
-  opzione.textContent = valore;
-  pagamento.appendChild(opzione);
-}
+    const pagamentiDisponibili = [
+      "Non pagato",
+      "Pagamento in attesa",
+      "Pagato",
+      "Rimborso effettuato"
+    ];
 
-pagamento.value = ordine.stato_pagamento || "Non pagato";
-
-scheda.appendChild(document.createElement("br"));
-scheda.appendChild(document.createTextNode("Stato pagamento: "));
-scheda.appendChild(pagamento);
-const whatsapp = document.createElement("a");
-
-const telefono = ordine.cliente_telefono.replace(/[^0-9]/g, "");
-
-whatsapp.href = "https://wa.me/" + telefono;
-whatsapp.target = "_blank";
-whatsapp.textContent = "CONTATTA SU WHATSAPP";
-whatsapp.style.display = "inline-block";
-whatsapp.style.marginTop = "15px";
-whatsapp.style.padding = "12px 18px";
-whatsapp.style.background = "#25D366";
-whatsapp.style.color = "white";
-whatsapp.style.borderRadius = "8px";
-whatsapp.style.textDecoration = "none";
-whatsapp.style.fontWeight = "bold";
-
-scheda.appendChild(whatsapp);
-pagamento.addEventListener("change", async function() {
-  const { error } = await db
-    .from("ordini")
-    .update({ stato_pagamento: pagamento.value })
-    .eq("id", ordine.id);
-
-  if (error) {
-    alert("Errore nel salvataggio del pagamento: " + error.message);
-  } else {
-    alert("Stato pagamento aggiornato correttamente!");
-  }
-});
-
-
-
-stato.addEventListener("change", async function() {
-  stato.disabled = true;
-
-  const nuovoStato = stato.value;
-
-  const { error } = await db.rpc(
-    "aggiorna_stato_ordine_con_giacenze",
-    {
-      p_ordine_id: ordine.id,
-      p_nuovo_stato: nuovoStato
+    for (const valore of pagamentiDisponibili) {
+      const opzione = document.createElement("option");
+      opzione.value = valore;
+      opzione.textContent = valore;
+      pagamento.appendChild(opzione);
     }
-  );
 
-  if (error) {
-    alert("Errore: " + error.message);
-  } else {
-    alert("Stato ordine e giacenze aggiornati correttamente!");
-  }
+    pagamento.value = ordine.stato_pagamento || "Non pagato";
 
-  await caricaOrdini();
-});
+    scheda.appendChild(document.createElement("br"));
+    scheda.appendChild(document.createTextNode("Stato pagamento: "));
+    scheda.appendChild(pagamento);
 
+    const whatsapp = document.createElement("a");
+    const telefono = ordine.cliente_telefono.replace(/[^0-9]/g, "");
 
+    whatsapp.href = "https://wa.me/" + telefono;
+    whatsapp.target = "_blank";
+    whatsapp.rel = "noopener";
+    whatsapp.textContent = "CONTATTA SU WHATSAPP";
+    whatsapp.className = "whatsapp";
+
+    scheda.appendChild(whatsapp);
+
+    pagamento.addEventListener("change", async function() {
+
+      pagamento.disabled = true;
+
+      const { error } = await db
+        .from("ordini")
+        .update({ stato_pagamento: pagamento.value })
+        .eq("id", ordine.id);
+
+      pagamento.disabled = false;
+
+      if (error) {
+        alert("Errore nel salvataggio del pagamento: " + error.message);
+      } else {
+        alert("Stato pagamento aggiornato correttamente!");
+      }
+    });
+
+    stato.addEventListener("change", async function() {
+
+      stato.disabled = true;
+
+      const { error } = await db.rpc(
+        "aggiorna_stato_ordine_con_giacenze",
+        {
+          p_ordine_id: ordine.id,
+          p_nuovo_stato: stato.value
+        }
+      );
+
+      if (error) {
+        alert("Errore: " + error.message);
+      } else {
+        alert("Stato ordine e giacenze aggiornati correttamente!");
+      }
+
+      await caricaOrdini();
+    });
 
     elenco.appendChild(scheda);
   }
 }
+
 function filtraOrdini() {
   caricaOrdini();
 }
+
 caricaOrdini();
+
 </script>
+
 </body>
 </html>

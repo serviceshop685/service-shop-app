@@ -181,6 +181,17 @@ footer{
       placeholder="La tua email"
     >
 
+<label for="foto">📷 Foto del prodotto (facoltative)</label>
+<input
+  type="file"
+  id="foto"
+  accept="image/*"
+  multiple
+>
+<p style="font-size:12px;color:#718078">
+  Puoi allegare fino a 3 fotografie del Folletto o Bimby.
+</p>
+
     <label for="citta">Città</label>
     <input
       type="text"
@@ -215,6 +226,7 @@ SERVICE SHOP FOLLETTO E BIMBY
 <script src="supabase-config.js"></script>
 <script src="supabase-client.js"></script>
 
+
 <script>
 document.getElementById("formAssistenza").addEventListener("submit", async function(event) {
   event.preventDefault();
@@ -223,28 +235,81 @@ document.getElementById("formAssistenza").addEventListener("submit", async funct
   pulsante.disabled = true;
   pulsante.textContent = "INVIO IN CORSO...";
 
-  const richiesta = {
-    tipo: document.getElementById("tipo").value,
-    modello: document.getElementById("modello").value.trim(),
-    problema: document.getElementById("problema").value.trim(),
-    negozio: document.getElementById("negozio").value,
-    nome: document.getElementById("nome").value.trim(),
-    telefono: document.getElementById("telefono").value.trim(),
-    email: document.getElementById("email").value.trim() || null,
-    citta: document.getElementById("citta").value.trim()
-  };
+  try {
+    const fotoInput = document.getElementById("foto");
+    const fotografie = Array.from(fotoInput.files);
 
-  const { error } = await db
-    .from("richieste_assistenza")
-    .insert([richiesta]);
+    if (fotografie.length > 3) {
+      throw new Error("Puoi allegare al massimo 3 fotografie.");
+    }
 
-  if (error) {
-    alert("Errore nell'invio della richiesta: " + error.message);
-    pulsante.disabled = false;
-    pulsante.textContent = "INVIA RICHIESTA DI ASSISTENZA";
-  } else {
-    alert("Richiesta inviata correttamente! Ti contatteremo al più presto.");
+    const tipiConsentiti = ["image/jpeg", "image/png", "image/webp"];
+
+    for (const foto of fotografie) {
+      if (!tipiConsentiti.includes(foto.type)) {
+        throw new Error("Sono consentite solo immagini JPG, PNG e WEBP.");
+      }
+
+      if (foto.size > 5 * 1024 * 1024) {
+        throw new Error("Ogni fotografia deve essere inferiore a 5 MB.");
+      }
+    }
+
+    const percorsiFoto = [];
+
+    for (const foto of fotografie) {
+      const estensione = foto.type === "image/jpeg" ? "jpg" :
+        foto.type === "image/png" ? "png" : "webp";
+
+      const percorso = "assistenza/" + crypto.randomUUID() + "." + estensione;
+
+      const { error: erroreFoto } = await db.storage
+        .from("foto-assistenze")
+        .upload(percorso, foto, {
+          contentType: foto.type,
+          upsert: false
+        });
+
+      if (erroreFoto) {
+        throw erroreFoto;
+      }
+
+      percorsiFoto.push(percorso);
+    }
+
+    const richiesta = {
+      tipo: document.getElementById("tipo").value,
+      modello: document.getElementById("modello").value.trim(),
+      problema: document.getElementById("problema").value.trim(),
+      negozio: document.getElementById("negozio").value,
+      nome: document.getElementById("nome").value.trim(),
+      telefono: document.getElementById("telefono").value.trim(),
+      email: document.getElementById("email").value.trim() || null,
+      citta: document.getElementById("citta").value.trim(),
+      foto_paths: percorsiFoto,
+codice_tracking: crypto.randomUUID()
+    };
+
+    const { error } = await db
+      .from("richieste_assistenza")
+      .insert([richiesta]);
+
+    if (error) {
+      throw error;
+    }
+
+    alert(
+  "Richiesta inviata correttamente!\n\n" +
+  "IL TUO CODICE DI TRACCIAMENTO È:\n" +
+  richiesta.codice_tracking +
+  "\n\nConserva questo codice per controllare lo stato della tua assistenza."
+);
     this.reset();
+
+  } catch (errore) {
+    alert("Errore nell'invio della richiesta: " + errore.message);
+
+  } finally {
     pulsante.disabled = false;
     pulsante.textContent = "INVIA RICHIESTA DI ASSISTENZA";
   }

@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#153e32">
+  <title>Traccia assistenza - SERVICE SHOP</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="supabase-client.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #f0f5f1;
+      color: #183c30;
+    }
+
+    .contenitore {
+      max-width: 500px;
+      margin: 35px auto;
+      padding: 25px;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px #00000012;
+    }
+
+    h1 { text-align: center; }
+
+    p { line-height: 1.5; }
+
+    label {
+      display: block;
+      margin-top: 18px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      margin-top: 7px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 22px;
+      border: 0;
+      border-radius: 8px;
+      background: #153e32;
+      color: white;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #risultato {
+      margin-top: 22px;
+      padding: 15px;
+      border-radius: 10px;
+      background: #f0f5f1;
+      display: none;
+    }
+
+    .errore { color: #b42318; }
+
+    .dato { margin: 12px 0; }
+  </style>
+</head>
+
+<body>
+  <div class="contenitore">
+    <h1>🔧 Traccia la tua assistenza</h1>
+
+    <p>
+      Inserisci il codice di tracciamento e il numero di telefono
+      comunicati dal SERVICE SHOP per controllare lo stato della tua riparazione.
+    </p>
+
+    <label for="codice">Codice di tracciamento</label>
+    <input id="codice" type="text" placeholder="Inserisci il codice">
+
+    <label for="telefono">Numero di telefono</label>
+    <input id="telefono" type="tel" placeholder="Inserisci il telefono">
+
+    <button id="cerca">CONTROLLA ASSISTENZA</button>
+
+    <div id="risultato" aria-live="polite"></div>
+  </div>
+
+  <script>
+    const pulsante = document.getElementById("cerca");
+    const risultato = document.getElementById("risultato");
+
+    pulsante.addEventListener("click", async function() {
+      const codice = document.getElementById("codice").value.trim();
+      const telefono = document.getElementById("telefono").value.trim();
+
+      risultato.style.display = "block";
+      risultato.textContent = "";
+
+      if (!codice || !telefono) {
+        risultato.textContent = "Inserisci entrambi i dati.";
+        risultato.className = "errore";
+        return;
+      }
+
+      pulsante.disabled = true;
+      pulsante.textContent = "RICERCA IN CORSO...";
+
+      const { data, error } = await db.rpc("controlla_assistenza", {
+        p_codice: codice,
+        p_telefono: telefono
+      });
+
+      pulsante.disabled = false;
+      pulsante.textContent = "CONTROLLA ASSISTENZA";
+
+      if (error) {
+        risultato.textContent = "Si è verificato un errore. Riprova più tardi.";
+        risultato.className = "errore";
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        risultato.textContent = "Nessuna assistenza trovata. Controlla i dati inseriti.";
+        risultato.className = "errore";
+        return;
+      }
+
+      const assistenza = data[0];
+
+      risultato.className = "";
+
+      const titolo = document.createElement("h2");
+      titolo.textContent = "La tua assistenza";
+      risultato.appendChild(titolo);
+
+      const campi = [
+        ["Tipo", assistenza.tipo],
+        ["Modello", assistenza.modello],
+        ["Negozio", assistenza.negozio],
+        ["Stato", assistenza.stato],
+        ["Data richiesta", new Date(assistenza.creato_il).toLocaleDateString("it-IT")],
+        ["Problema segnalato", assistenza.problema]
+      ];
+
+      campi.forEach(function(campo) {
+        const riga = document.createElement("p");
+        riga.className = "dato";
+        const etichetta = document.createElement("strong");
+        etichetta.textContent = campo[0] + ": ";
+        riga.append(etichetta, document.createTextNode(campo[1] || ""));
+        risultato.appendChild(riga);
+      });
+    });
+  </script>
+</body>
+</html>
