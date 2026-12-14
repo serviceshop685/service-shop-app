@@ -205,7 +205,15 @@ form.addEventListener("submit", async function(e) {
   e.preventDefault();
 
   messaggio.textContent = "Salvataggio in corso...";
+const prezzoNormale = Number(document.getElementById("prezzo").value);
+const campoSconto = document.getElementById("prezzo_scontato");
+const prezzoScontato = campoSconto.value === "" ? null : Number(campoSconto.value);
 
+if (prezzoScontato !== null && prezzoScontato >= prezzoNormale) {
+  messaggio.textContent = "Il prezzo scontato deve essere inferiore al prezzo normale.";
+  campoSconto.focus();
+  return;
+}
   const aggiornamento = {
     nome: document.getElementById("nome").value.trim(),
     categoria: document.getElementById("categoria").value,
@@ -231,7 +239,16 @@ form.addEventListener("submit", async function(e) {
     messaggio.textContent = "Errore prodotto: " + erroreProdotto.message;
     return;
   }
+const quantitaNegozi = [
+  document.getElementById("vittoria").value,
+  document.getElementById("augusta").value,
+  document.getElementById("caltagirone").value
+];
 
+if (quantitaNegozi.some(q => q === "" || !Number.isInteger(Number(q)) || Number(q) < 0)) {
+  messaggio.textContent = "Inserisci quantità intere e non negative per tutti i negozi.";
+  return;
+}
   const nuoveGiacenze = [
     {
       prodotto_id: Number(idProdotto),
