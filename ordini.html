@@ -365,6 +365,7 @@ stato.disabled = transizioniConsentite[statoAttuale]?.length === 0;
         alert("Errore nel salvataggio del pagamento: " + error.message);
       } else {
         alert("Stato pagamento aggiornato correttamente!");
+        await caricaOrdini();
       }
     });
 
