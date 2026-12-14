@@ -145,14 +145,15 @@
       titolo.textContent = "La tua assistenza";
       risultato.appendChild(titolo);
 
-      const campi = [
-        ["Tipo", assistenza.tipo],
-        ["Modello", assistenza.modello],
-        ["Negozio", assistenza.negozio],
-        ["Stato", assistenza.stato],
-        ["Data richiesta", new Date(assistenza.creato_il).toLocaleDateString("it-IT")],
-        ["Problema segnalato", assistenza.problema]
-      ];
+     const campi = [
+  ["Tipo", assistenza.tipo],
+  ["Modello", assistenza.modello],
+  ["Negozio", assistenza.negozio],
+  ["Stato", assistenza.stato],
+  ["Data richiesta", new Date(assistenza.creato_il).toLocaleDateString("it-IT")],
+  ["Ultimo aggiornamento", new Date(assistenza.aggiornato_il).toLocaleString("it-IT")],
+  ["Problema segnalato", assistenza.problema]
+];
 
       campi.forEach(function(campo) {
         const riga = document.createElement("p");
@@ -162,6 +163,80 @@
         riga.append(etichetta, document.createTextNode(campo[1] || ""));
         risultato.appendChild(riga);
       });
+            const fasi = [
+        "Nuova",
+        "Contattato",
+        "In lavorazione",
+        "Pronta",
+        "Completata"
+      ];
+
+      const barra = document.createElement("div");
+      barra.style.marginTop = "25px";
+
+      const titoloBarra = document.createElement("h3");
+      titoloBarra.textContent = "Avanzamento assistenza";
+      barra.appendChild(titoloBarra);
+
+      if (assistenza.stato === "Annullata") {
+        const messaggio = document.createElement("p");
+        messaggio.textContent = "Questa richiesta è stata annullata.";
+        barra.appendChild(messaggio);
+      } else {
+        const statoAttuale = assistenza.stato === "In attesa ricambi"
+          ? "In lavorazione"
+          : assistenza.stato;
+
+        const indice = fasi.indexOf(statoAttuale);
+
+        fasi.forEach(function(fase, i) {
+          const rigaFase = document.createElement("p");
+          rigaFase.style.padding = "10px";
+          rigaFase.style.borderRadius = "8px";
+          rigaFase.style.margin = "6px 0";
+
+          if (i <= indice) {
+            rigaFase.style.background = "#d8eee0";
+            rigaFase.style.color = "#153e32";
+            rigaFase.style.fontWeight = "bold";
+            rigaFase.textContent = "✓ " + fase;
+          } else {
+            rigaFase.style.background = "#eeeeee";
+            rigaFase.textContent = "○ " + fase;
+          }
+
+          barra.appendChild(rigaFase);
+        });
+
+        if (assistenza.stato === "In attesa ricambi") {
+          const attesa = document.createElement("p");
+          attesa.textContent = "In attesa dei ricambi necessari.";
+          barra.appendChild(attesa);
+        }
+      }
+
+      risultato.appendChild(barra);
+      if (assistenza.stato === "Pronta") {
+  const avvisoPronta = document.createElement("div");
+
+  avvisoPronta.style.background = "#d8eee0";
+  avvisoPronta.style.color = "#153e32";
+  avvisoPronta.style.padding = "18px";
+  avvisoPronta.style.marginTop = "20px";
+  avvisoPronta.style.borderRadius = "12px";
+  avvisoPronta.style.textAlign = "center";
+  avvisoPronta.style.border = "2px solid #27834f";
+
+  const titoloPronta = document.createElement("h2");
+  titoloPronta.textContent = "🎉 ASSISTENZA PRONTA!";
+
+  const testoPronta = document.createElement("p");
+  testoPronta.textContent =
+    "La tua riparazione è pronta. Contatta il negozio per organizzare il ritiro.";
+
+  avvisoPronta.append(titoloPronta, testoPronta);
+  risultato.appendChild(avvisoPronta);
+}
     });
   </script>
 </body>
