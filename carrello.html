@@ -201,7 +201,7 @@
       <div class="campo">
         <label for="negozio">Negozio di riferimento *</label>
         <select id="negozio" required>
-          <option value="">Seleziona un negozio</option>
+          <option value="">Seleziona un negozio per verificare la disponibilità</option>
           <option value="Vittoria">Vittoria</option>
           <option value="Augusta">Augusta</option>
           <option value="Caltagirone">Caltagirone</option>
@@ -323,12 +323,15 @@ async function mostraCarrello() {
     Number(scorta.prodotto_id) === Number(articolo.id) &&
     scorta.negozio === negozioSelezionato
 );
-
-    const disponibilita = scorteProdotto.reduce(
+if (!negozioSelezionato) {
+  disponibilitaProdotto = 0;
+}
+    const disponibilita = negozioSelezionato
+  ? scorteProdotto.reduce(
       (somma, scorta) => somma + Number(scorta.quantita),
       0
-    );
-
+    )
+  : 0;
     articolo.disponibilita = disponibilita;
 
     const prezzo = Number(articolo.prezzo);
@@ -368,6 +371,7 @@ async function mostraCarrello() {
     quantitaCampo.type = "number";
     quantitaCampo.min = "1";
     quantitaCampo.max = String(disponibilita);
+    quantitaCampo.disabled = !negozioSelezionato || disponibilita <= 0;
     quantitaCampo.value = quantita;
     quantitaCampo.className = "quantita";
 
@@ -444,11 +448,21 @@ document.getElementById("formOrdine").addEventListener("submit", async function(
     return;
   }
 
-  const righe = carrello.map(articolo => ({
-    id: articolo.id,
-    quantita: Number(articolo.quantita)
-  }));
+ const righe = carrello.map(articolo => ({
+  id: articolo.id,
+  quantita: Number(articolo.quantita)
+}));
 
+const quantitaNonValida = righe.some(riga =>
+  !riga.id ||
+  !Number.isInteger(riga.quantita) ||
+  riga.quantita < 1
+);
+
+if (quantitaNonValida) {
+  alert("Controlla le quantità dei prodotti nel carrello.");
+  return;
+}
   const datiOrdine = {
     p_cliente_nome: document.getElementById("nome").value.trim(),
     p_cliente_telefono: document.getElementById("telefono").value.trim(),
@@ -460,7 +474,9 @@ document.getElementById("formOrdine").addEventListener("submit", async function(
     p_note: document.getElementById("note").value.trim(),
     p_righe: righe
   };
-
+if (pulsante.disabled) {
+  return;
+}
   pulsante.disabled = true;
   pulsante.textContent = "INVIO IN CORSO...";
   messaggio.textContent = "";
