@@ -76,14 +76,15 @@
   <script src="supabase-client.js"></script>
 <script>
 async function controllaAccesso() {
-  const { data } = await db.auth.getUser();
+  const { data, error } = await db.auth.getUser();
 
-  if (!data.user || data.user.id !== "9d73475a-1281-476c-ad34-a46ec863fe24") {
+  if (error || !data.user || data.user.id !== "9d73475a-1281-476c-ad34-a46ec863fe24") {
     window.location.href = "admin.html";
+    return false;
   }
-}
 
-controllaAccesso();
+  return true;
+}
 </script>
 
 <script>
@@ -222,6 +223,7 @@ if (!scorta || Number(scorta.quantita) === 0) {
       }
 
       alert("Giacenze aggiornate correttamente!");
+      await caricaGiacenze();
     };
 
     scheda.appendChild(salva);
@@ -234,10 +236,13 @@ if (!scorta || Number(scorta.quantita) === 0) {
   }
 }
 
-caricaGiacenze();
-</script>
-</body>
-</html>
+(async function() {
+  const autorizzato = await controllaAccesso();
 
+  if (autorizzato) {
+    await caricaGiacenze();
+  }
+})();
+</script>
 </body>
 </html>
