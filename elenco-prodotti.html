@@ -45,7 +45,14 @@ button {
     TORNA ALL'AREA AMMINISTRATORE
   </button>
 </div>
-
+<div style="margin:20px 0;">
+  <input
+    type="text"
+    id="cercaProdotto"
+    placeholder="🔎 Cerca per nome, codice o modello..."
+    style="width:100%; padding:14px; font-size:16px; border:2px solid #198754; border-radius:10px;"
+  >
+</div>
 <div id="elenco">
   Caricamento prodotti...
 </div>
@@ -55,8 +62,102 @@ button {
 <script src="supabase-client.js"></script>
 
 <script>
-async function caricaProdotti() {
 
+let tuttiProdotti = [];
+
+function mostraProdotti(prodotti) {
+  const elenco = document.getElementById("elenco");
+  elenco.innerHTML = "";
+
+  if (!prodotti || prodotti.length === 0) {
+    elenco.textContent = "Nessun prodotto trovato.";
+    return;
+  }
+
+  prodotti.forEach(prodotto => {
+    const scheda = document.createElement("div");
+    scheda.className = "prodotto";
+
+    if (prodotto.foto_url) {
+      const immagine = document.createElement("img");
+      immagine.src = prodotto.foto_url;
+      immagine.alt = prodotto.nome;
+      immagine.style.width = "180px";
+      immagine.style.height = "180px";
+      immagine.style.objectFit = "contain";
+      scheda.appendChild(immagine);
+    }
+
+    const nome = document.createElement("h2");
+    nome.textContent = prodotto.nome;
+
+    const dettagli = document.createElement("p");
+    dettagli.textContent =
+      "Categoria: " + prodotto.categoria +
+      " | Modello: " + prodotto.modello +
+      " | Condizione: " + prodotto.condizione;
+
+    const prezzo = document.createElement("p");
+    prezzo.textContent = "Prezzo: € " + prodotto.prezzo;
+
+    const stato = document.createElement("p");
+    stato.textContent = prodotto.attivo ? "ATTIVO" : "NON ATTIVO";
+
+    const pulsanteModifica = document.createElement("button");
+    pulsanteModifica.textContent = "MODIFICA";
+    pulsanteModifica.onclick = function() {
+      window.location.href = "modifica-prodotto.html?id=" + prodotto.id;
+    };
+
+    const pulsanteElimina = document.createElement("button");
+    pulsanteElimina.textContent = "ELIMINA";
+    pulsanteElimina.style.background = "#c62828";
+
+    pulsanteElimina.onclick = async function() {
+      const conferma = confirm(
+        "Vuoi davvero eliminare il prodotto " + prodotto.nome + "?"
+      );
+
+      if (!conferma) return;
+
+      const eliminaGiacenze = await db
+        .from("giacenze")
+        .delete()
+        .eq("prodotto_id", prodotto.id);
+
+      if (eliminaGiacenze.error) {
+        alert("Errore giacenze: " + eliminaGiacenze.error.message);
+        return;
+      }
+
+      const eliminaProdotto = await db
+        .from("prodotti")
+        .delete()
+        .eq("id", prodotto.id);
+
+      if (eliminaProdotto.error) {
+        alert("Errore prodotto: " + eliminaProdotto.error.message);
+        return;
+      }
+
+      alert("Prodotto eliminato correttamente!");
+      caricaProdotti();
+    };
+
+    scheda.append(
+      nome,
+      dettagli,
+      prezzo,
+      stato,
+      pulsanteModifica,
+      pulsanteElimina
+    );
+
+    elenco.appendChild(scheda);
+  });
+}
+
+async function caricaProdotti() {
   const { data: sessione } = await db.auth.getUser();
 
   if (!sessione.user || sessione.user.id !== "9d73475a-1281-476c-ad34-a46ec863fe24") {
@@ -76,98 +177,30 @@ async function caricaProdotti() {
     return;
   }
 
-  if (!data || data.length === 0) {
-    elenco.textContent = "Nessun prodotto presente.";
-    return;
-  }
-
-  elenco.innerHTML = "";
-
-  data.forEach(prodotto => {
-
-    const scheda = document.createElement("div");
-    scheda.className = "prodotto";
-if (prodotto.foto_url) {
-  const immagine = document.createElement("img");
-  immagine.src = prodotto.foto_url;
-  console.log("FOTO PRODOTTO:", prodotto.foto_url);
-  immagine.alt = prodotto.nome;
-  immagine.style.width = "180px";
-  immagine.style.height = "180px";
-  immagine.style.objectFit = "contain";
-  scheda.appendChild(immagine);
+  tuttiProdotti = data || [];
+  mostraProdotti(tuttiProdotti);
 }
-    const nome = document.createElement("h2");
-    nome.textContent = prodotto.nome;
 
-    const dettagli = document.createElement("p");
-    dettagli.textContent =
-      "Categoria: " + prodotto.categoria +
-      " | Modello: " + prodotto.modello +
-      " | Condizione: " + prodotto.condizione;
+document.getElementById("cercaProdotto").addEventListener("input", function() {
+  const ricerca = this.value.trim().toLowerCase();
 
-    const prezzo = document.createElement("p");
-    prezzo.textContent = "Prezzo: € " + prodotto.prezzo;
+  const risultati = tuttiProdotti.filter(prodotto => {
+    const testo = [
+      prodotto.nome,
+      prodotto.descrizione,
+      prodotto.cod_vendita,
+      prodotto.cod_tecnico,
+      prodotto.modello
+    ].join(" ").toLowerCase();
 
-    const stato = document.createElement("p");
-    stato.textContent = prodotto.attivo ? "ATTIVO" : "NON ATTIVO";
-
-    const pulsanteModifica = document.createElement("button");
-pulsanteModifica.textContent = "MODIFICA";
-
-pulsanteModifica.onclick = function() {
-  window.location.href = "modifica-prodotto.html?id=" + prodotto.id;
-};
-
-const pulsanteElimina = document.createElement("button");
-pulsanteElimina.textContent = "ELIMINA";
-pulsanteElimina.style.background = "#c62828";
-
-pulsanteElimina.onclick = async function() {
-
-  const conferma = confirm(
-    "Vuoi davvero eliminare il prodotto " + prodotto.nome + "?"
-  );
-
-  if (!conferma) return;
-
-  const eliminaGiacenze = await db
-    .from("giacenze")
-    .delete()
-    .eq("prodotto_id", prodotto.id);
-
-  if (eliminaGiacenze.error) {
-    alert("Errore giacenze: " + eliminaGiacenze.error.message);
-    return;
-  }
-
-  const eliminaProdotto = await db
-    .from("prodotti")
-    .delete()
-    .eq("id", prodotto.id);
-
-  if (eliminaProdotto.error) {
-    alert("Errore prodotto: " + eliminaProdotto.error.message);
-    return;
-  }
-
-  alert("Prodotto eliminato correttamente!");
-  caricaProdotti();
-};
-
-scheda.append(
-  nome,
-  dettagli,
-  prezzo,
-  stato,
-  pulsanteModifica,
-  pulsanteElimina
-);
-    elenco.appendChild(scheda);
+    return testo.includes(ricerca);
   });
-}
+
+  mostraProdotti(risultati);
+});
 
 caricaProdotti();
+
 </script>
 
 </body>

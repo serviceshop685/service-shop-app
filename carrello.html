@@ -307,7 +307,21 @@ async function mostraCarrello() {
     .from("giacenze")
     .select("prodotto_id, negozio, quantita")
     .in("prodotto_id", idProdotti);
+  const { data: prodottiFoto, error: erroreFoto } = await db
+    .from("prodotti")
+    .select("id, foto_url")
+    .in("id", idProdotti);
 
+  if (erroreFoto) {
+    console.error(erroreFoto);
+  }
+
+  const mappaFoto = new Map(
+    (prodottiFoto || []).map(prodotto => [
+      Number(prodotto.id),
+      prodotto.foto_url
+    ])
+  );
   if (error) {
     console.error(error);
     elenco.textContent = "Errore nel caricamento delle disponibilità.";
@@ -323,9 +337,7 @@ async function mostraCarrello() {
     Number(scorta.prodotto_id) === Number(articolo.id) &&
     scorta.negozio === negozioSelezionato
 );
-if (!negozioSelezionato) {
-  disponibilitaProdotto = 0;
-}
+
     const disponibilita = negozioSelezionato
   ? scorteProdotto.reduce(
       (somma, scorta) => somma + Number(scorta.quantita),
@@ -344,7 +356,18 @@ if (!negozioSelezionato) {
     riga.className = "articolo";
 
     const informazioni = document.createElement("div");
+    const urlFoto = mappaFoto.get(Number(articolo.id));
 
+    if (urlFoto) {
+      const foto = document.createElement("img");
+      foto.src = urlFoto;
+      foto.alt = articolo.nome;
+      foto.style.width = "110px";
+      foto.style.height = "110px";
+      foto.style.objectFit = "contain";
+      foto.style.marginBottom = "10px";
+      informazioni.appendChild(foto);
+    }
     const nome = document.createElement("h3");
     nome.textContent = articolo.nome;
 
@@ -481,47 +504,73 @@ if (pulsante.disabled) {
   pulsante.textContent = "INVIO IN CORSO...";
   messaggio.textContent = "";
 
-  try {
+try {
+  const { data: ordineId, error } = await db.rpc(
+    "crea_ordine_con_righe",
+    datiOrdine
+  );
 
-    const { data: ordineId, error } = await db.rpc(
-      "crea_ordine_con_righe",
-      datiOrdine
-    );
+  if (error) {
+    throw error;
+  }
 
-    if (error) {
-      throw error;
+ 
+  // PAGAMENTO ONLINE CON STRIPE
+  if (datiOrdine.p_metodo_ordine === "Acquisto online") {
+    pulsante.textContent = "APERTURA PAGAMENTO...";
+
+    const { data: pagamento, error: errorePagamento } =
+      await db.functions.invoke("swift-endpoint", {
+        body: {
+          ordine_id: ordineId,
+          telefono: datiOrdine.p_cliente_telefono,
+          nome: datiOrdine.p_cliente_nome
+        }
+      });
+
+    if (errorePagamento) {
+      throw errorePagamento;
     }
 
-    localStorage.removeItem(chiaveCarrello);
+    if (!pagamento || !pagamento.url) {
+      throw new Error(
+        pagamento?.errore || "Link di pagamento non ricevuto."
+      );
+    }
 
-    document.getElementById("elencoCarrello").innerHTML = `
-      <div class="vuoto">
-        <h2>Ordine ricevuto! 💚</h2>
-        <p>Il tuo numero ordine è <strong>#${ordineId}</strong></p>
-        <p>Il negozio ti contatterà per la conferma.</p>
-      </div>
-    `;
-
-    document.getElementById("totale").textContent = "Ordine inviato";
-
-    document.getElementById("sezioneOrdine").style.display = "none";
-
-  } catch (errore) {
-
-    console.error(errore);
-
-    messaggio.style.color = "#b3261e";
-    messaggio.textContent =
-      "Non è stato possibile inviare l'ordine: " + errore.message;
-
-    pulsante.disabled = false;
-    pulsante.textContent = "CONFERMA ORDINE";
+    window.location.href = pagamento.url;
+    return;
   }
+
+
+  // RICHIESTA ORDINE NORMALE
+  localStorage.removeItem(chiaveCarrello);
+
+  document.getElementById("elencoCarrello").innerHTML = `
+    <div class="vuoto">
+      <h2>Ordine ricevuto! 💚</h2>
+      <p>Il tuo numero ordine è <strong>#${ordineId}</strong></p>
+      <p>Il negozio ti contatterà per la conferma.</p>
+    </div>
+  `;
+
+  document.getElementById("totale").textContent = "Ordine inviato";
+  document.getElementById("sezioneOrdine").style.display = "none";
+
+} catch (errore) {
+  console.error(errore);
+
+  messaggio.style.color = "#b3261e";
+  messaggio.textContent =
+    "Non è stato possibile completare l'operazione: " + errore.message;
+
+  pulsante.disabled = false;
+   pulsante.textContent = "CONFERMA ORDINE";
+}
 
 });
 
 mostraCarrello();
-
 </script>
 
 </body>

@@ -151,7 +151,11 @@
 <script src="supabase-client.js"></script> 
 </head>
 <body>
-
+<div style="text-align:center; padding:15px;">
+  <img src="https://vetydvjvfnaiaolgmxxo.supabase.co/storage/v1/object/public/foto-prodotti/WhatsApp-Image-2026-09-05-at-16.52.57.webp"
+       alt="SERVICE SHOP"
+       style="max-width:220px; width:70%; height:auto;">
+</div>
   <header>
     <h1>SERVICE SHOP</h1>
     <p>Catalogo Bimby</p>
@@ -163,9 +167,18 @@
       <p>Scopri i nostri Bimby nuovi e usati, anche rigenerati, oltre a ricambi e accessori originali.</p>
     </div>
 
+<div style="margin:20px 0 25px;">
+  <input
+    type="search"
+    id="cercaBimby"
+    placeholder="🔎 Cerca un Bimby, un ricambio o un codice..."
+    style="width:100%; padding:16px; font-size:16px; border:2px solid #176b45; border-radius:12px;"
+  >
+</div>
+
 <div class="products" id="catalogo-prodotti">
 
-    </div>
+</div>
 
 
     <a class="back" href="index.html">← Torna alla pagina principale</a>
@@ -292,7 +305,39 @@ scheda.appendChild(dettaglio);
     catalogo.appendChild(scheda);
   }
 }
+document.getElementById("cercaBimby").addEventListener("input", function() {
+  const testo = this.value.trim().toLowerCase();
+  const catalogo = document.getElementById("catalogo-prodotti");
 
+  let risultati = 0;
+
+  document.querySelectorAll("#catalogo-prodotti .product-card").forEach(scheda => {
+    const contenuto = scheda.textContent.toLowerCase();
+    const corrisponde = contenuto.includes(testo);
+
+    scheda.style.display = corrisponde ? "flex" : "none";
+
+    if (corrisponde) risultati++;
+  });
+
+  let messaggio = document.getElementById("nessunRisultato");
+
+  if (!messaggio) {
+    messaggio = document.createElement("p");
+    messaggio.id = "nessunRisultato";
+    messaggio.style.gridColumn = "1 / -1";
+    messaggio.style.textAlign = "center";
+    messaggio.style.padding = "25px";
+    messaggio.style.fontWeight = "bold";
+    catalogo.appendChild(messaggio);
+  }
+
+  messaggio.textContent = risultati === 0
+    ? "Nessun prodotto trovato. Prova con un'altra ricerca."
+    : "";
+
+  messaggio.style.display = risultati === 0 ? "block" : "none";
+});
 caricaProdottiBimby();
 </script>
 </body>

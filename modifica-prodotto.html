@@ -103,9 +103,10 @@ button {
   <label>Descrizione</label>
   <textarea id="descrizione" rows="4"></textarea>
 
-  <label>Indirizzo foto</label>
-  <input id="foto_url">
-
+<label>Fotografia prodotto</label>
+<input type="file" id="file_foto" accept="image/*">
+<img id="anteprima_foto" style="max-width:180px; display:none; margin-top:10px;">
+<input type="hidden" id="foto_url">
   <label>Prodotto attivo?</label>
   <select id="attivo">
     <option value="true">Sì</option>
@@ -177,6 +178,20 @@ async function avviaPagina() {
   document.getElementById("garanzia").value = prodotto.garanzia || "";
   document.getElementById("descrizione").value = prodotto.descrizione || "";
   document.getElementById("foto_url").value = prodotto.foto_url || "";
+  const anteprimaFoto = document.getElementById("anteprima_foto");
+
+if (prodotto.foto_url) {
+  anteprimaFoto.src = prodotto.foto_url;
+  anteprimaFoto.style.display = "block";
+}
+document.getElementById("file_foto").addEventListener("change", function() {
+  const file = this.files[0];
+
+  if (file) {
+    anteprimaFoto.src = URL.createObjectURL(file);
+    anteprimaFoto.style.display = "block";
+  }
+});
   document.getElementById("attivo").value = String(prodotto.attivo);
 
   const { data: giacenze, error: erroreGiacenze } = await db
@@ -214,6 +229,29 @@ if (prezzoScontato !== null && prezzoScontato >= prezzoNormale) {
   campoSconto.focus();
   return;
 }
+const fileFoto = document.getElementById("file_foto").files[0];
+let fotoUrl = document.getElementById("foto_url").value.trim();
+
+if (fileFoto) {
+  const nomeFoto = Date.now() + "-" + fileFoto.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
+  const { error: erroreFoto } = await db
+    .storage
+    .from("foto-prodotti")
+    .upload(nomeFoto, fileFoto);
+
+  if (erroreFoto) {
+    alert("Errore caricamento foto: " + erroreFoto.message);
+    return;
+  }
+
+  const { data: urlFoto } = db
+    .storage
+    .from("foto-prodotti")
+    .getPublicUrl(nomeFoto);
+
+  fotoUrl = urlFoto.publicUrl;
+}
   const aggiornamento = {
     nome: document.getElementById("nome").value.trim(),
     categoria: document.getElementById("categoria").value,
@@ -226,7 +264,7 @@ if (prezzoScontato !== null && prezzoScontato >= prezzoNormale) {
       : Number(document.getElementById("prezzo_scontato").value),
     garanzia: document.getElementById("garanzia").value.trim(),
     descrizione: document.getElementById("descrizione").value.trim(),
-    foto_url: document.getElementById("foto_url").value.trim(),
+    foto_url: fotoUrl,
     attivo: document.getElementById("attivo").value === "true"
   };
 
