@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ordine completato - SERVICE SHOP</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f7f4;
+      color: #173d30;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .contenitore {
+      max-width: 650px;
+      margin: 35px auto;
+      background: white;
+      padding: 28px 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px #00000012;
+    }
+
+    h1 {
+      color: #27834f;
+      text-align: center;
+    }
+
+    h2 {
+      text-align: center;
+    }
+
+    #stato {
+      text-align: center;
+      padding: 15px;
+    }
+
+    .prodotto {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 15px 0;
+      border-bottom: 1px solid #e5e5e5;
+      text-align: left;
+    }
+
+    .prodotto img {
+      width: 90px;
+      height: 90px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #f7f7f7;
+    }
+
+    .dettagli {
+      flex: 1;
+    }
+
+    .totale {
+      text-align: right;
+      font-size: 21px;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+
+    .pulsante {
+      display: block;
+      width: fit-content;
+      margin: 25px auto 0;
+      padding: 14px 22px;
+      background: #27834f;
+      color: white;
+      text-decoration: none;
+      border-radius: 9px;
+      text-align: center;
+    }
+
+    .numero-ordine {
+      text-align: center;
+      font-weight: bold;
+      margin: 15px 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="contenitore">
+    <h1>Grazie per il tuo ordine! 💚</h1>
+    <h2 id="titolo">Pagamento in verifica</h2>
+
+    <p id="stato">Stiamo verificando il pagamento. Attendi qualche istante...</p>
+
+    <div id="riepilogo" style="display:none;">
+      <p class="numero-ordine" id="numeroOrdine"></p>
+
+      <h3>I prodotti acquistati</h3>
+      <div id="prodotti"></div>
+
+      <div class="totale" id="totale"></div>
+    </div>
+
+    <a class="pulsante" href="index.html">TORNA AL NEGOZIO</a>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="supabase-client.js"></script>
+
+  <script>
+    async function verificaPagamento() {
+      const stato = document.getElementById("stato");
+      const titolo = document.getElementById("titolo");
+
+      const parametri = new URLSearchParams(window.location.search);
+      const sessionId = parametri.get("session_id");
+
+      if (!sessionId) {
+        stato.textContent =
+          "Riferimento del pagamento non disponibile. Contatta il negozio.";
+        return;
+      }
+
+      try {
+        const { data, error } = await db.functions.invoke(
+          "verifica-ordine-pagato",
+          {
+            body: { session_id: sessionId }
+          }
+        );
+
+        if (error) {
+          throw error;
+        }
+
+        if (!data || data.pagamento !== "Pagato") {
+          throw new Error(data?.errore || "Pagamento non confermato.");
+        }
+
+        titolo.textContent = "Pagamento confermato! 💚";
+        stato.textContent = "Il tuo ordine è stato ricevuto correttamente.";
+
+        document.getElementById("numeroOrdine").textContent =
+          "Numero ordine: #" + data.ordine_id;
+
+        const contenitoreProdotti = document.getElementById("prodotti");
+        contenitoreProdotti.replaceChildren();
+
+        data.prodotti.forEach(prodotto => {
+          const riga = document.createElement("div");
+          riga.className = "prodotto";
+
+          if (prodotto.foto_url) {
+            const foto = document.createElement("img");
+            foto.src = prodotto.foto_url;
+            foto.alt = prodotto.nome || "Prodotto";
+            foto.onerror = () => foto.remove();
+            riga.appendChild(foto);
+          }
+
+          const dettagli = document.createElement("div");
+          dettagli.className = "dettagli";
+
+          const nome = document.createElement("strong");
+          nome.textContent = prodotto.nome;
+
+          const quantita = document.createElement("p");
+          quantita.textContent = "Quantità: " + prodotto.quantita;
+
+          const prezzo = document.createElement("p");
+          prezzo.textContent =
+            "Prezzo unitario: " +
+            Number(prodotto.prezzo).toLocaleString("it-IT", {
+              style: "currency",
+              currency: "EUR"
+            });
+
+          const subtotale = document.createElement("p");
+          subtotale.textContent =
+            "Subtotale: " +
+            (Number(prodotto.prezzo) * Number(prodotto.quantita))
+              .toLocaleString("it-IT", {
+                style: "currency",
+                currency: "EUR"
+              });
+
+          dettagli.append(nome, quantita, prezzo, subtotale);
+          riga.appendChild(dettagli);
+          contenitoreProdotti.appendChild(riga);
+        });
+
+        document.getElementById("totale").textContent =
+          "TOTALE: " +
+          Number(data.totale).toLocaleString("it-IT", {
+            style: "currency",
+            currency: "EUR"
+          });
+
+        document.getElementById("riepilogo").style.display = "block";
+
+      } catch (errore) {
+        console.error("Errore verifica pagamento:", errore);
+        titolo.textContent = "Pagamento in verifica";
+        stato.textContent =
+          "Non riusciamo ancora a confermare il pagamento. " +
+          "Non effettuare un nuovo pagamento. Contatta il negozio se il problema persiste.";
+      }
+    }
+
+    verificaPagamento();
+  </script>
+</body>
+</html>
