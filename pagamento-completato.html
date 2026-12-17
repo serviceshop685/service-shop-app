@@ -199,15 +199,30 @@
 
         document.getElementById("riepilogo").style.display = "block";
 
-      } catch (errore) {
+            } catch (errore) {
         console.error("Errore verifica pagamento:", errore);
+
+        let dettaglio = errore.message || "Errore non identificato.";
+
+        if (errore.context) {
+          try {
+            const risposta = await errore.context.clone().json();
+            dettaglio =
+              risposta.dettaglio ||
+              risposta.errore ||
+              dettaglio;
+          } catch (e) {
+            console.error("Dettaglio non leggibile:", e);
+          }
+        }
+
         titolo.textContent = "Pagamento in verifica";
         stato.textContent =
-          "Non riusciamo ancora a confermare il pagamento. " +
-          "Non effettuare un nuovo pagamento. Contatta il negozio se il problema persiste.";
-      }
+          "Dettaglio tecnico: " + dettaglio +
+          ". Non effettuare un nuovo pagamento.";
+           }
     }
-
+  
     verificaPagamento();
   </script>
 </body>
