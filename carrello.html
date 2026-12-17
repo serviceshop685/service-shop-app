@@ -245,10 +245,7 @@
   CONFERMA ORDINE
 </button>
 
-<button type="button" class="bottone" id="pagaOrdine9"
-  style="background:#198754; margin-top:10px;">
-  PAGA ORDINE 9
-</button>
+
 
       <p id="messaggio"></p>
 
@@ -562,44 +559,7 @@ try {
   pulsante.textContent = "CONFERMA ORDINE";
 }
 });
-document.getElementById("pagaOrdine9").addEventListener("click", async function () {
-  const pulsante = this;
-  pulsante.disabled = true;
-  pulsante.textContent = "APERTURA PAGAMENTO...";
 
-  try {
-    const nome = document.getElementById("nome").value.trim();
-    const telefono = document.getElementById("telefono").value.trim();
-
-    if (!nome || !telefono) {
-      throw new Error("Inserisci nome e telefono del cliente dell'ordine 9.");
-    }
-
-    const { data: pagamento, error } = await db.functions.invoke(
-      "swift-endpoint",
-      {
-        body: {
-          ordine_id: 9,
-          nome: nome,
-          telefono: telefono
-        }
-      }
-    );
-
-    if (error) throw error;
-
-    if (!pagamento || !pagamento.url) {
-      throw new Error(pagamento?.errore || "Link di pagamento non ricevuto.");
-    }
-
-    window.location.href = pagamento.url;
-
-  } catch (errore) {
-    alert("Errore: " + errore.message);
-    pulsante.disabled = false;
-    pulsante.textContent = "PAGA ORDINE 9";
-  }
-});
 mostraCarrello();
 </script>
 
