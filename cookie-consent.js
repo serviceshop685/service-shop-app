@@ -37,7 +37,23 @@ const GA_MEASUREMENT_ID = "G-11HM1QCT1J";
     gtag("js", new Date());
     gtag("config", GA_MEASUREMENT_ID);
   }
+function eliminaCookieGoogleAnalytics() {
+  const nomi = ["_ga", "_gid", "_gat"];
 
+  nomi.forEach(nome => {
+    document.cookie =
+      nome + "=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax";
+  });
+
+  document.cookie.split(";").forEach(cookie => {
+    const nome = cookie.split("=")[0].trim();
+
+    if (nome.startsWith("_ga")) {
+      document.cookie =
+        nome + "=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax";
+    }
+  });
+}
   function salvaConsenso(consenso) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       necessario: true,
@@ -45,7 +61,9 @@ const GA_MEASUREMENT_ID = "G-11HM1QCT1J";
       marketing: consenso.marketing,
       data: new Date().toISOString()
     }));
-
+if (consenso.analytics !== true) {
+  eliminaCookieGoogleAnalytics();
+}
     location.reload();
   }
 
@@ -156,6 +174,7 @@ const GA_MEASUREMENT_ID = "G-11HM1QCT1J";
     `;
 
     button.onclick = () => {
+        eliminaCookieGoogleAnalytics();
       localStorage.removeItem(STORAGE_KEY);
       location.reload();
     };
