@@ -1,4 +1,6 @@
 
+const GA_MEASUREMENT_ID = "G-11HM1QCT1J";
+
 (function () {
   const STORAGE_KEY = "service_shop_cookie_consent";
 
@@ -8,6 +10,32 @@
     } catch {
       return null;
     }
+  }
+
+  // Google Analytics viene caricato solo con consenso statistico.
+  function caricaGoogleAnalytics() {
+    if (!GA_MEASUREMENT_ID || window.googleAnalyticsCaricato) return;
+
+    window.googleAnalyticsCaricato = true;
+
+    const script = document.createElement("script");
+    script.async = true;
+    script.src =
+      "https://www.googletagmanager.com/gtag/js?id=" +
+      encodeURIComponent(GA_MEASUREMENT_ID);
+
+    document.head.appendChild(script);
+
+    window.dataLayer = window.dataLayer || [];
+
+    function gtag() {
+      window.dataLayer.push(arguments);
+    }
+
+    window.gtag = gtag;
+
+    gtag("js", new Date());
+    gtag("config", GA_MEASUREMENT_ID);
   }
 
   function salvaConsenso(consenso) {
@@ -141,6 +169,10 @@
     mostraBanner();
   } else {
     creaPulsantePreferenze();
+
+    if (consenso.analytics === true) {
+      caricaGoogleAnalytics();
+    }
   }
 
   window.SERVICE_SHOP_COOKIE = {
