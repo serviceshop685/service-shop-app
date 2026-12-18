@@ -42,15 +42,14 @@ function eliminaCookieGoogleAnalytics() {
 
   nomi.forEach(nome => {
     document.cookie =
-      nome + "=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax";
-  });
+nome + "=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=.serviceshop685.github.io; SameSite=Lax";  });
 
   document.cookie.split(";").forEach(cookie => {
     const nome = cookie.split("=")[0].trim();
 
     if (nome.startsWith("_ga")) {
       document.cookie =
-        nome + "=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax";
+        nome + "=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=.serviceshop685.github.io; SameSite=Lax";
     }
   });
 }
@@ -174,7 +173,6 @@ if (consenso.analytics !== true) {
     `;
 
     button.onclick = () => {
-        eliminaCookieGoogleAnalytics();
       localStorage.removeItem(STORAGE_KEY);
       location.reload();
     };
