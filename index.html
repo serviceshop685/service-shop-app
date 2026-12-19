@@ -25,6 +25,111 @@ main{max-width:650px;margin:auto;padding:20px}
 .card p{color:#66766d;line-height:1.5}
 .store{border-bottom:1px solid #eee;padding:10px 0}
 footer{text-align:center;padding:25px;color:#718078;font-size:12px}
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.catalog-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 16px;
+  min-height: 180px;
+  background: #e8f4ed;
+  border: 2px solid #b8d9c5;
+  border-radius: 18px;
+  text-align: center;
+  text-decoration: none;
+  color: #174536;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.catalog-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 15px rgba(0,0,0,0.12);
+}
+
+.catalog-icon {
+  font-size: 38px;
+}
+
+.catalog-button strong {
+  font-size: 20px;
+}
+
+.catalog-button span:last-child {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .catalog-grid {
+    grid-template-columns: 1fr;
+  }
+}
+#assistenza,
+#assistenza + .card {
+  padding: 8px 14px;
+  margin-top: 10px;
+  margin-bottom: 0;
+  border-radius: 12px;
+}
+
+#assistenza h3,
+#assistenza + .card h3 {
+  font-size: 16px;
+  margin: 3px 0 5px;
+}
+
+#assistenza p,
+#assistenza + .card p {
+  font-size: 13px;
+  line-height: 1.3;
+  margin: 4px 0;
+}
+
+#assistenza .btn {
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.info-grid .card {
+  margin-top: 0;
+  padding: 14px;
+  text-align: center;
+}
+
+.info-grid h3 {
+  font-size: 15px;
+  margin: 4px 0 8px;
+}
+
+.info-grid p {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.info-grid .btn {
+  padding: 10px 8px;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 <body>
@@ -47,6 +152,19 @@ footer{text-align:center;padding:25px;color:#718078;font-size:12px}
 <a class="btn" href="traccia-assistenza.html">TRACCIA LA TUA ASSISTENZA</a>
 </div>
 </section>
+<div class="info-grid">
+  <div class="card" id="assistenza">
+    <h3>🔧 RICHIEDI ASSISTENZA</h3>
+    <p>Hai un problema con il tuo Folletto o Bimby? Contattaci direttamente.</p>
+    <a class="btn green" href="https://wa.me/393273065972">CONTATTACI SU WHATSAPP</a>
+  </div>
+
+  <div class="card">
+    <h3>⭐ OFFERTE E PROMOZIONI</h3>
+    <p>Scopri le novità e le promozioni di SERVICE SHOP.</p>
+  </div>
+</div>
+</section>
 <div class="card" id="shop">
 <h3>🛍️ SHOP ONLINE</h3>
 <p>Folletto e Bimby nuovi, usati e rigenerati. Ricambi e accessori originali.</p>
@@ -62,16 +180,6 @@ footer{text-align:center;padding:25px;color:#718078;font-size:12px}
     <span>Nuovi, usati, rigenerati, ricambi e accessori</span>
 </a>
 </div>
-</div>
-
-<div class="card" id="assistenza">
-<h3>🔧 RICHIEDI ASSISTENZA</h3>
-<p>Hai un problema con il tuo Folletto o Bimby? Contattaci direttamente.</p>
-<a class="btn green" href="https://wa.me/393273065972">CONTATTACI SU WHATSAPP</a>
-</div>
-<div class="card">
-<h3>⭐ OFFERTE E PROMOZIONI</h3>
-<p>Scopri le novità e le promozioni di SERVICE SHOP.</p>
 </div>
 <div class="card">
 <h3>📍 I NOSTRI NEGOZI</h3>
