@@ -1,0 +1,20 @@
+{
+  "id": "/service-shop-app/",
+  "name": "SERVICE SHOP Folletto & Bimby",
+  "short_name": "SERVICE SHOP",
+  "description": "Assistenza, ricambi e prodotti Folletto e Bimby",
+  "start_url": "/service-shop-app/",
+  "scope": "/service-shop-app/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#16834a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://vetydvjvfnaiaolgmxxo.supabase.co/storage/v1/object/public/foto-prodotti/WhatsApp-Image-2026-09-05-at-16.52.57.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}
